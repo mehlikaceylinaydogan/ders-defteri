@@ -12,6 +12,8 @@ Moodle'da yaklaşan ödevi olmayan dersler listede görünmeyebilir. Onları **A
 
 **Ödevi yaptın mı?** Yaklaşan kartlarındaki küçük **✓** yuvarlağına dokun, ödev listeden kalkar. Geri almak için dersin sayfasındaki ödevin yanındaki **♥** işaretine dokunman yeterli.
 
+**Dil / Language:** Ayarlar → Dil kısmından Türkçe ya da English seçebilirsin (Settings → Language: Türkçe or English).
+
 **Renk:** Ayarlar → Renk kısmından pembe, mavi, yeşil, sarı ya da lila seçebilirsin. Seçtiğin renk yeniden kurulumda da kalır.
 
 Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
@@ -21,7 +23,7 @@ Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takvim
 - `rainmeter/DersDefteri/`: Rainmeter skin'i (Windows masaüstü widget'ı)
   - Yaklaşan teslimler için geri sayım kartları, ders listesi, Fikir ver düğmesi
   - Her derse özel beyaz, çizgili not sayfası (yaz, Enter, işaretle, sil)
-  - Ayarlar: Moodle eşitleme, bağlantıyı değiştirme, ders ekleme/kaldırma, sallanmayı aç/kapa, renk seçimi
+  - Ayarlar: Moodle eşitleme, bağlantıyı değiştirme, ders ekleme/kaldırma, sallanmayı aç/kapa, renk ve dil seçimi
 - `tools/`: skin'i üreten betik (`build2.py`) ve Lua kodu
 - `claude-artifact/`: defterin ilk Claude sürümü (HTML)
 

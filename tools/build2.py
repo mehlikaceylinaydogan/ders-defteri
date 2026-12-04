@@ -152,6 +152,11 @@ NNext=
 EditText=
 NoteEmpty=
 SetSync=
+LgTr=Türkçe
+LgEn=English
+Lang=tr
+@Include3=#@#Dil.inc
+@Include4=#@#Dil-#Lang#.inc
 Sw1A=0
 Sw2A=0
 Sw3A=0
@@ -166,6 +171,17 @@ for i in range(1, 9):
 for i in range(1, 5):
     head += f'P{i}T=\nP{i}L=\nP{i}Col=185,85,127\nP{i}Box=\nP{i}Pat=(?!)\nP{i}TCol=90,42,62\n'
 
+from lang_en import EN_VARS, UI, TR_FIX
+TR_VARS = {}
+keep = []
+for line in head.split('\n'):
+    k = line.split('=', 1)[0]
+    if k in EN_VARS:
+        TR_VARS[k] = line.split('=', 1)[1]
+    else:
+        keep.append(line)
+head = '\n'.join(keep)
+assert set(TR_VARS) == set(EN_VARS), set(EN_VARS) ^ set(TR_VARS)
 S.append(head)
 sec('MeasureCal', Measure='WebParser', URL='#MoodleURL#', RegExp='(?s)^(.*)$', StringIndex=1, UpdateRate=9000, CodePage=65001,
     FinishAction='[!CommandMeasure MeasureScript "Refresh()"]',
@@ -345,9 +361,30 @@ for i, t in enumerate(THEMES, 1):
         Shape=f'Ellipse 14,14,13 | Fill Color 0,0,0,0 | Stroke Color #Ink#,#Sw{i}A# | StrokeWidth 1.5',
         Shape2=f'Ellipse 14,14,10 | Fill Color {PALETTES[t]["Pink2"]} | Stroke Color {PALETTES[t]["Berry"]} | StrokeWidth 1',
         LeftMouseUpAction=f'[!CommandMeasure MeasureScript "SetTheme({i})"]')
-sec('MeterSStatus', Meter='String', MeterStyle='StyTxt', X=20, Y=604, W=360, ClipString=1, FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Settings')
+sec('MeterSLangL', Meter='String', MeterStyle='StyTxt', X=20, Y=606, FontSize=9.5, Text='Dil', Group='Settings')
+pill('BtnLangTr', 'Settings', 150, 600, 90, '#LgTr#', '[!CommandMeasure MeasureScript "SetLang(\'tr\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
+pill('BtnLangEn', 'Settings', 248, 600, 90, '#LgEn#', '[!CommandMeasure MeasureScript "SetLang(\'en\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
+sec('MeterSStatus', Meter='String', MeterStyle='StyTxt', X=20, Y=644, W=360, ClipString=1, FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Settings')
 
-ini = '\n'.join(S).replace('\n', '\r\n')
+ini = '\n'.join(S)
+# every fixed caption becomes a language variable
+ui_keys = {}
+def ui_var(tr):
+    if tr not in ui_keys: ui_keys[tr] = f'U{len(ui_keys) + 1}'
+    return '#' + ui_keys[tr] + '#'
+out_lines = []
+for line in ini.split('\n'):
+    for key in ('Text=', 'ToolTipText='):
+        if line.startswith(key) and line[len(key):] in UI:
+            line = key + ui_var(line[len(key):])
+    out_lines.append(line)
+ini = '\n'.join(out_lines).replace('\n', '\r\n')
+for code in ('tr', 'en'):
+    body = '[Variables]\n'
+    for k in EN_VARS: body += f'{k}=' + (TR_VARS[k] if code == 'tr' else EN_VARS[k]) + '\n'
+    for tr, u in ui_keys.items(): body += f'{u}=' + (TR_FIX.get(tr, tr) if code == 'tr' else UI[tr]) + '\n'
+    open(f'{base}/{R}/Dil-{code}.inc', 'w', encoding='utf-16').write(body.replace('\n', '\r\n'))
+open(f'{base}/{R}/Dil.inc', 'w', encoding='utf-8').write('[Variables]\r\nLang=tr\r\n')
 open(f'{base}/DersDefteri.ini', 'w', encoding='utf-16').write(ini)
 
 # ---------- package ----------

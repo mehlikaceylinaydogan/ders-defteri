@@ -1,0 +1,2 @@
+[Variables]
+Lang=tr

@@ -99,14 +99,15 @@ end
 function Initialize()
   offset = os.time() - os.time(os.date('!*t'))
   -- after a reinstall the skin comes back pink: put the saved colour back
-  local f = io.open(themePath(), 'r')
-  if f then
-    local want = (f:read('*l') or ''):gsub('^\239\187\191', ''):gsub('%s', '')
-    f:close()
-    if PALETTES[want] and want ~= V('Theme') and writeTheme(want) then
-      SKIN:Bang('!Refresh')
-      return
-    end
+  -- after a reinstall the skin comes back pink and Turkish: put the saved colour and language back
+  local again = false
+  local want = readPref(themePath())
+  if want and PALETTES[want] and want ~= V('Theme') and writeTheme(want) then again = true end
+  local lang = readPref(langPath())
+  if (lang == 'tr' or lang == 'en') and lang ~= V('Lang') and writeLang(lang) then again = true end
+  if again then
+    SKIN:Bang('!Refresh')
+    return
   end
   loadCourses()
   loadDone()
@@ -448,7 +449,10 @@ local function drawSettings(now)
   end
   set('BobTxt', (tonumber(V('Bob')) or 1) > 0 and V('TxtOn') or V('TxtOff'))
   for i, t in ipairs(THEMES) do set('Sw' .. i .. 'A', t == V('Theme') and '255' or '0') end
-  set('PanelH', '640')
+  local en = V('Lang') == 'en'
+  set('LgTr', (en and '' or '\226\156\147 ') .. 'T\195\188rk\195\167e')
+  set('LgEn', (en and '\226\156\147 ' or '') .. 'English')
+  set('PanelH', '680')
 end
 
 function Draw()
@@ -659,4 +663,28 @@ function SetTheme(i)
   local f = io.open(themePath(), 'w')
   if f then f:write(name .. '\n'); f:close() end
   if writeTheme(name) then SKIN:Bang('!Refresh') end
+end
+
+-- ---------- language ----------
+function readPref(path)
+  local f = io.open(path, 'r')
+  if not f then return nil end
+  local v = (f:read('*l') or ''):gsub('^\239\187\191', ''):gsub('%s', '')
+  f:close()
+  return v
+end
+function langPath() return V('SETTINGSPATH') .. 'DersDefteri-dil.txt' end
+function writeLang(code)
+  local f = io.open(V('@') .. 'Dil.inc', 'w')
+  if not f then return false end
+  f:write('[Variables]\nLang=' .. code .. '\n')
+  f:close()
+  return true
+end
+function SetLang(code)
+  if code ~= 'tr' and code ~= 'en' then return end
+  if code == V('Lang') then return end
+  local f = io.open(langPath(), 'w')
+  if f then f:write(code .. '\n'); f:close() end
+  if writeLang(code) then SKIN:Bang('!Refresh') end
 end

@@ -22,7 +22,7 @@ Moodle'da yaklaşan ödevi olmayan dersler listede görünmeyebilir. Onları **A
 
 **Renk:** Ayarlar → Renk kısmından pembe, mavi, yeşil, sarı ya da lila seçebilirsin. Seçtiğin renk yeniden kurulumda da kalır.
 
-Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
+Moodle ödev teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan Windows widget'ı. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
 
 ## İçindekiler
 

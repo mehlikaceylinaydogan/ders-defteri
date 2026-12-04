@@ -278,7 +278,7 @@ open(f'{base}/DersDefteri.ini', 'w', encoding='utf-16').write(ini)
 
 # ---------- package ----------
 rmskin_ini = ('[rmskin]\r\nName=Ders Defteri\r\nAuthor=Ders Defteri\r\nVersion=2.0\r\nMinimumRainmeter=4.5.0\r\n'
-              'LoadType=Skin\r\nLoad=DersDefteri\\DersDefteri.ini\r\nVariableFiles=DersDefteri\\@Resources\\Variables.inc\r\n')
+              'LoadType=Skin\r\nLoad=DersDefteri\\DersDefteri.ini\r\n' + ('' if GENERIC else 'VariableFiles=DersDefteri\\@Resources\\Variables.inc\r\n'))
 buf = io.BytesIO()
 with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('RMSKIN.ini', rmskin_ini.encode('utf-16'))

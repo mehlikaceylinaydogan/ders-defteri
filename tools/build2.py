@@ -12,10 +12,16 @@ for a, b in [('f1.ttf', 'CormorantGaramond-BoldItalic.ttf'), ('f2.ttf', 'Nunito-
 open(f'{base}/{R}/Fonts/LISENS.txt', 'w', encoding='utf-8').write(
     'Nunito (Vernon Adams, Cyreal) ve Cormorant Garamond (Christian Thalmann) fontlari\r\n'
     'SIL Open Font License 1.1 ile dagitilir: https://openfontlicense.org\r\n')
-url = os.environ.get('MOODLE_URL', '')
+GENERIC = os.environ.get('GENERIC', '1') == '1'
+url = '' if GENERIC else os.environ.get('MOODLE_URL', '')
 open(f'{base}/{R}/Variables.inc', 'w', encoding='utf-16').write(
     f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\nBob=1\r\n")
-lua = open(f'{src}/DersDefteri.lua', encoding='utf-8').read().replace('\n', '\r\n')
+lua = open(f'{src}/DersDefteri.lua', encoding='utf-8').read()
+if GENERIC:
+    import re as _re
+    lua = _re.sub(r"local names = \{.*?\n\}", "local names = {}", lua, flags=_re.S)
+    lua = _re.sub(r"local order = \{[^\n]*\}", "local order = {}", lua)
+lua = lua.replace('\n', '\r\n')
 open(f'{base}/{R}/DersDefteri.lua', 'w', encoding='utf-16').write(lua)
 
 S = []  # ini sections
@@ -70,7 +76,7 @@ TxtNone=Yaklaşan teslim yok
 TxtNoHw=Bu ders için yaklaşan ödev yok
 TxtNoNotes=Henüz not yok. Yukarıya yaz, Enter'a bas.
 TxtMore=not daha · hepsini aç
-TxtNoSave=Not kaydedilemedi
+TxtNoSave=Not kaydedilemedi\nTxtNoUrl=Moodle takvim bağlantını eklemek için Ayarlar'a dokun.
 TxtLast=Son eşitleme:
 TxtEvents=etkinlik
 TxtOn=Açık
@@ -276,7 +282,7 @@ with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
             p = os.path.join(root, f)
             z.write(p, 'Skins/' + os.path.relpath(p, out).replace(os.sep, '/'))
 data = buf.getvalue()
-dest = '/mnt/project-files/ders-defteri/rainmeter'
+dest = os.environ.get('DEST', '/mnt/project-files/ders-defteri/rainmeter')
 open(f'{dest}/DersDefteri.rmskin', 'wb').write(data + struct.pack('<q', len(data)) + b'\x00RMSKIN\x00')
 zb = io.BytesIO()
 with zipfile.ZipFile(zb, 'w', zipfile.ZIP_DEFLATED) as z:

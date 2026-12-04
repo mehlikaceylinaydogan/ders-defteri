@@ -28,6 +28,10 @@ local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
 function Initialize()
   offset = os.time() - os.time(os.date('!*t'))
   for _, c in ipairs(order) do courses[#courses + 1] = c end
+  if V('MoodleURL') == '' then
+    SKIN:Bang('!DisableMeasure', 'MeasureCal')
+    set('Status', V('TxtNoUrl'))
+  end
 end
 
 local function field(b, key)
@@ -184,6 +188,7 @@ end
 
 -- ---------- idea line ----------
 local function idea(now)
+  if V('MoodleURL') == '' then return V('TxtNoUrl') end
   local up = upcoming(now)
   local list = {}
   for _, e in ipairs(up) do

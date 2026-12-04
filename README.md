@@ -1,5 +1,13 @@
 # Ders Defteri 🎀
 
+### ⬇️ [Tek tıkla indir: DersDefteri.rmskin](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest/download/DersDefteri.rmskin)
+
+**Kurulum (2 adım):**
+1. Önce ücretsiz [Rainmeter](https://www.rainmeter.net/)'ı kur.
+2. Yukarıdaki dosyayı indir, çift tıkla ve **Install**'a bas. Defter sağ üstte belirir.
+
+İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir.
+
 Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
 
 ## İçindekiler
@@ -11,7 +19,7 @@ Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takvim
 - `tools/`: skin'i üreten betik (`build2.py`) ve Lua kodu
 - `claude-artifact/`: defterin ilk Claude sürümü (HTML)
 
-## Kurulum
+## Elle kurulum
 
 1. [Rainmeter](https://www.rainmeter.net/)'ı kur.
 2. `rainmeter/DersDefteri` klasörünü `Belgeler\Rainmeter\Skins\` içine kopyala.

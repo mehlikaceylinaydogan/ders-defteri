@@ -105,6 +105,9 @@ CurN=
 CurDot=229,143,177
 MdN=
 NPage=
+NewCourse=
+TxtNoCourses=Henüz ders yok. + Ders ekle ile ekleyebilirsin.
+TxtAddHint=Örnek: MATH 101 - Calculus
 NPrev=
 NNext=
 EditText=
@@ -115,7 +118,7 @@ BobTxt=Açık
 for i in range(1, 4):
     head += f'K{i}A=0\nK{i}B=\nK{i}T=\nK{i}M=\nK{i}Col=185,85,127\nK{i}Line=246,220,231\nK{i}Fill=255,255,255\nK{i}Go=0\n'
 for i in range(1, 9):
-    head += f'C{i}C=\nC{i}N=\nC{i}Ct=\nC{i}Dot=229,143,177\nC{i}A=0\nN{i}T=\nN{i}Box=\nN{i}Col=90,42,62\nN{i}Pat=(?!)\nN{i}X=\nS{i}=\n'
+    head += f'C{i}C=\nC{i}N=\nC{i}Ct=\nC{i}Dot=229,143,177\nC{i}A=0\nN{i}T=\nN{i}Box=\nN{i}Col=90,42,62\nN{i}Pat=(?!)\nN{i}X=\nS{i}=\nS{i}X=\n'
 for i in range(1, 5):
     head += f'P{i}T=\nP{i}L=\nP{i}Col=185,85,127\n'
 
@@ -133,6 +136,9 @@ sec('MeasureInput', Measure='Plugin', Plugin='InputText', X=66, Y=552, W=316, H=
 sec('MeasureEdit', Measure='Plugin', Plugin='InputText', X=66, Y=322, W=300, H=24, FontFace='Nunito', FontSize=10,
     FontColor='90,42,62', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
     Command1='[!SetVariable EditText "$UserInput$"][!CommandMeasure MeasureScript "EditNote()"]')
+sec('MeasureCourse', Measure='Plugin', Plugin='InputText', X=20, Y=298, W=360, H=26, FontFace='Nunito', FontSize=10,
+    FontColor='90,42,62', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
+    Command1='[!SetVariable NewCourse "$UserInput$"][!CommandMeasure MeasureScript "AddCourse()"]')
 sec('MeasureUrl', Measure='Plugin', Plugin='InputText', X=20, Y=232, W=360, H=24, FontFace='Nunito', FontSize=9,
     FontColor='90,42,62', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
     Command1='[!WriteKeyValue Variables MoodleURL "$UserInput$" "#@#Variables.inc"][!Refresh]')
@@ -185,6 +191,9 @@ for i in range(1, 4):
     sec(f'MeterK{i}M', Meter='String', MeterStyle='StyTxt', X=x + 12, Y=y + 82, W=96, H=14, ClipString=1, FontSize=8, FontColor='#Mute#',
         Text=f'#K{i}M#', Group='Home')
 script('MeterLblCourses', 16, 290, 'Derslerim', 'Home', size=15)
+sec('MeterHomeAdd', Meter='String', MeterStyle='StyTxt', X=384, Y=298, StringAlign='Right', FontSize=9, FontWeight=800, FontColor='#Berry#',
+    Text='+ Ders ekle', SolidColor='0,0,0,1', Group='Home',
+    LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'settings\')"][!CommandMeasure MeasureCourse "ExecuteBatch 1"]')
 sec('MeterListTop', Meter='Shape', X=14, Y=328, Shape='Line 0,0,372,0 | StrokeWidth 1 | Stroke Color #Line#', DynamicVariables=1, Group='Home', Hidden=1)
 for i in range(1, 9):
     y = 330 + (i - 1) * 38
@@ -264,9 +273,14 @@ pill('BtnUrl', 'Settings', 148, 192, 150, 'Bağlantıyı değiştir', '[!Command
      fill='255,241,246,255', hover='247,198,217,255', color='#Berry#')
 sec('MeterSHint', Meter='String', MeterStyle='StyTxt', X=20, Y=262, W=360, H=30, ClipString=2, FontSize=8.5, FontColor='#Mute#',
     Text="Defter Moodle'ı her 15 dakikada bir kendiliğinden yeniler. Yeni bağlantıyı Moodle → Takvim → Takvimi dışa aktar'dan alırsın.", Group='Settings')
-script('MeterSL2', 20, 300, 'Moodle dersleri', 'Settings', size=15)
+script('MeterSL2', 20, 300, 'Derslerim', 'Settings', size=15)
+pill('BtnAddCourse', 'Settings', 268, 298, 112, '+ Ders ekle', '[!CommandMeasure MeasureCourse "ExecuteBatch 1"]',
+     fill='229,143,177,255', hover='185,85,127,255', color='255,255,255')
+sec('MeterSAddHint', Meter='String', MeterStyle='StyTxt', X=110, Y=308, FontSize=8, FontColor='#Mute#', Text='#TxtAddHint#', Group='Settings')
 for i in range(1, 9):
-    sec(f'MeterS{i}', Meter='String', MeterStyle='StyTxt', X=20, Y=328 + (i - 1) * 20, W=360, ClipString=1, FontSize=8.5, Text=f'#S{i}#', Group='Settings')
+    sec(f'MeterS{i}', Meter='String', MeterStyle='StyTxt', X=20, Y=334 + (i - 1) * 20, W=330, ClipString=1, FontSize=8.5, Text=f'#S{i}#', Group='Settings')
+    sec(f'MeterS{i}X', Meter='String', MeterStyle='StyTxt', X=380, Y=332 + (i - 1) * 20, StringAlign='Right', FontSize=10, FontColor='#Mute#',
+        Text=f'#S{i}X#', SolidColor='0,0,0,1', ToolTipText='Dersi kaldır', LeftMouseUpAction=f'[!CommandMeasure MeasureScript "RemoveCourse({i})"]', Group='Settings')
 script('MeterSL3', 20, 492, 'Görünüm', 'Settings', size=15)
 sec('MeterSBobL', Meter='String', MeterStyle='StyTxt', X=20, Y=526, FontSize=9.5, Text='Kenarda sallanma', Group='Settings')
 pill('BtnBob', 'Settings', 150, 520, 70, '#BobTxt#', '[!CommandMeasure MeasureScript "ToggleBob()"]',
@@ -288,7 +302,7 @@ with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
             z.write(p, 'Skins/' + os.path.relpath(p, out).replace(os.sep, '/'))
 data = buf.getvalue()
 dest = os.environ.get('DEST', '/mnt/project-files/ders-defteri/rainmeter')
-open(f'{dest}/DersDefteri.rmskin', 'wb').write(data + struct.pack('<q', len(data)) + b'\x00RMSKIN\x00')
+open(f'{dest}/' + ('DersDefteri.rmskin' if GENERIC else 'DersDefteri-KISISEL-Mehlika-paylasma.rmskin'), 'wb').write(data + struct.pack('<q', len(data)) + b'\x00RMSKIN\x00')
 zb = io.BytesIO()
 with zipfile.ZipFile(zb, 'w', zipfile.ZIP_DEFLATED) as z:
     for root, _, files in os.walk(base):

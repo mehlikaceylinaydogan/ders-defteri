@@ -8,6 +8,8 @@
 
 İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir. İlk eşitleme Moodle'ın hızına göre 1 dakikayı bulabilir; bu sırada defterin üstünde **…** görünür. Moodle yanıt vermezse defter kendisi tekrar dener.
 
+Moodle'da yaklaşan ödevi olmayan dersler listede görünmeyebilir. Onları **Ayarlar → + Ders ekle** ile kendin ekleyebilirsin (örnek: `MATH 101 - Calculus`). Bir dersi kaldırmak için yanındaki **×** işaretine dokun. Eklediğin dersler ve notların defteri yeniden kursan da silinmez.
+
 Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
 
 ## İçindekiler
@@ -15,7 +17,7 @@ Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takvim
 - `rainmeter/DersDefteri/`: Rainmeter skin'i (Windows masaüstü widget'ı)
   - Yaklaşan teslimler için geri sayım kartları, ders listesi, Fikir ver düğmesi
   - Her derse özel beyaz, çizgili not sayfası (yaz, Enter, işaretle, sil)
-  - Ayarlar: Moodle eşitleme, bağlantıyı değiştirme, sallanmayı aç/kapa
+  - Ayarlar: Moodle eşitleme, bağlantıyı değiştirme, ders ekleme/kaldırma, sallanmayı aç/kapa
 - `tools/`: skin'i üreten betik (`build2.py`) ve Lua kodu
 - `claude-artifact/`: defterin ilk Claude sürümü (HTML)
 

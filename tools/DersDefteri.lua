@@ -28,9 +28,51 @@ local DOTS = {'229,143,177','185,85,127','244,167,195','211,107,152','201,127,16
 local function V(name) return SKIN:GetVariable(name) or '' end
 local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
 
+-- ---------- own courses: kept in Rainmeter's settings folder, survive reinstalls ----------
+local custom = {}
+local hidden = {}
+local function coursesPath() return V('SETTINGSPATH') .. 'DersDefteri-dersler.txt' end
+local function trim(x) return (x:gsub('^%s+', ''):gsub('%s+$', '')) end
+
+local function loadCourses()
+  local f = io.open(coursesPath(), 'r')
+  if not f then return end
+  for line in f:lines() do
+    line = trim(line:gsub('^\239\187\191', ''))
+    local mark, rest = line:sub(1, 1), line:sub(2)
+    if mark == '+' then
+      local c, n = rest:match('^([^|]*)|?(.*)$')
+      c = trim(c or '')
+      if c ~= '' then custom[#custom + 1] = {code = c, name = trim(n or '')} end
+    elseif mark == '-' and trim(rest) ~= '' then
+      hidden[trim(rest)] = true
+    end
+  end
+  f:close()
+end
+
+local function saveCourses()
+  local f = io.open(coursesPath(), 'w')
+  if not f then set('Status', V('TxtNoSave')); return end
+  f:write('\239\187\191')
+  for _, x in ipairs(custom) do f:write('+' .. x.code .. '|' .. x.name .. '\n') end
+  for c in pairs(hidden) do f:write('-' .. c .. '\n') end
+  f:close()
+end
+
+local function hasCourse(c)
+  for _, x in ipairs(courses) do if x == c then return true end end
+  return false
+end
+
 function Initialize()
   offset = os.time() - os.time(os.date('!*t'))
-  for _, c in ipairs(order) do courses[#courses + 1] = c end
+  loadCourses()
+  for _, c in ipairs(order) do if not hidden[c] then courses[#courses + 1] = c end end
+  for _, x in ipairs(custom) do
+    if not hidden[x.code] and not hasCourse(x.code) then courses[#courses + 1] = x.code end
+    if x.name ~= '' then names[x.code] = x.name end
+  end
   local url = V('MoodleURL')
   if url == '' then
     SKIN:Bang('!DisableMeasure', 'MeasureCal')
@@ -126,7 +168,7 @@ function Refresh()
   table.sort(events, function(a, b) return a.t < b.t end)
   local have = {}
   for _, c in ipairs(courses) do have[c] = true end
-  for c in pairs(seen) do if not have[c] then courses[#courses + 1] = c; have[c] = true end end
+  for c in pairs(seen) do if not have[c] and not hidden[c] then courses[#courses + 1] = c; have[c] = true end end
   lastSync = os.time()
   tries = 0
   set('Status', V('TxtSync') .. ' ' .. os.date('%H:%M'))
@@ -346,7 +388,8 @@ local function drawSettings(now)
   end
   for i = 1, 8 do
     local c = courses[i]
-    set('S' .. i, c and (c .. '   ' .. (names[c] or '')) or '')
+    set('S' .. i, c and (c .. '   ' .. (names[c] or '')) or (i == 1 and V('TxtNoCourses') or ''))
+    set('S' .. i .. 'X', c and '\195\151' or '')
   end
   set('BobTxt', (tonumber(V('Bob')) or 1) > 0 and V('TxtOn') or V('TxtOff'))
   set('PanelH', '600')
@@ -496,5 +539,32 @@ function SyncNow()
   if err ~= 'notexport' then err = nil end
   set('Status', V('TxtLoad'))
   SKIN:Bang('!CommandMeasure', 'MeasureCal', 'Update')
+  Draw()
+end
+
+function AddCourse()
+  local t = trim(V('NewCourse'))
+  if t == '' then return end
+  local c, n = t:match('^(.-)%s*[|:%-]%s+(.+)$')
+  if not c or c == '' then c, n = t, '' end
+  c = trim(c):upper()
+  n = trim(n or '')
+  hidden[c] = nil
+  local found = false
+  for _, x in ipairs(custom) do if x.code == c then x.name = n ~= '' and n or x.name; found = true end end
+  if not found then custom[#custom + 1] = {code = c, name = n} end
+  if n ~= '' then names[c] = n end
+  if not hasCourse(c) then courses[#courses + 1] = c end
+  saveCourses()
+  Draw()
+end
+
+function RemoveCourse(i)
+  local c = courses[i]
+  if not c then return end
+  table.remove(courses, i)
+  for k = #custom, 1, -1 do if custom[k].code == c then table.remove(custom, k) end end
+  hidden[c] = true
+  saveCourses()
   Draw()
 end

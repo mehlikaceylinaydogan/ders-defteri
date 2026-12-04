@@ -8,8 +8,6 @@
 - 🌍 Dil seçimi: Türkçe / English
 - ➕ Ayarlar'dan ders ekleme ve kaldırma
 
-🔒 **Gizlilik:** İndirdiğin dosyada kimsenin Moodle bağlantısı yok, bağlantı kısmı boş gelir. Herkes kendi bağlantısını defterin Ayarlar'ından ekler ve bu bağlantı sadece kendi bilgisayarında durur.
-
 **Kurulum (2 adım):**
 1. Önce ücretsiz [Rainmeter](https://www.rainmeter.net/)'ı kur.
 2. Yukarıdaki dosyayı indir, çift tıkla ve **Install**'a bas. Defter sağ üstte belirir.

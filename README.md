@@ -6,7 +6,7 @@
 1. Önce ücretsiz [Rainmeter](https://www.rainmeter.net/)'ı kur.
 2. Yukarıdaki dosyayı indir, çift tıkla ve **Install**'a bas. Defter sağ üstte belirir.
 
-İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir.
+İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir. İlk eşitleme Moodle'ın hızına göre 1 dakikayı bulabilir; bu sırada defterin üstünde **…** görünür. Moodle yanıt vermezse defter kendisi tekrar dener.
 
 Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
 
@@ -34,7 +34,8 @@ Nunito ve Cormorant Garamond, SIL Open Font License 1.1 ile dağıtılır.
 
 ## Sorun çıkarsa / kaldırma
 
-- **Kurulum penceresi kapanmıyorsa:** Ctrl + Shift + Esc ile Görev Yöneticisi'ni aç, *Rainmeter Skin Installer*'ı (veya *Rainmeter Setup*'ı) seçip **Görevi sonlandır**'a bas. Defter kurulmuş olur; sağ alttaki Rainmeter damla simgesine sağ tıklayıp **Refresh all** de.
+- **Rainmeter Setup'ta Finish'e basılamıyorsa:** Ctrl + Shift + Esc ile Görev Yöneticisi'ni aç, *Rainmeter Setup*'ı seç ve **Görevi sonlandır**'a bas. Rainmeter kurulmuş olur; Başlat menüsünden Rainmeter'ı aç, sonra .rmskin dosyasına çift tıkla.
+- **Defter kurulum penceresi kapanmıyorsa:** Ctrl + Shift + Esc ile Görev Yöneticisi'ni aç, *Rainmeter Skin Installer*'ı (veya *Rainmeter Setup*'ı) seçip **Görevi sonlandır**'a bas. Defter kurulmuş olur; sağ alttaki Rainmeter damla simgesine sağ tıklayıp **Refresh all** de.
 - **Rainmeter'ı kapatmak:** sağ alttaki saatin yanındaki (gerekirse ^ okunun içindeki) damla simgesine sağ tıkla → **Exit**.
 - **Sadece defteri kaldırmak:** deftere sağ tıkla → **Unload skin**.
 - **Rainmeter'ı tamamen silmek:** Windows Ayarlar → Uygulamalar → Rainmeter → Kaldır.

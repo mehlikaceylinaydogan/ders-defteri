@@ -8,6 +8,8 @@ local cur = 1
 local shift = 0
 local tipIdx = 0
 local lastSync = nil
+local loadStart = os.time()
+local tries = 0
 local notes = {}
 local npage = 0
 local editing = nil
@@ -96,6 +98,7 @@ function Refresh()
   for _, c in ipairs(courses) do have[c] = true end
   for c in pairs(seen) do if not have[c] then courses[#courses + 1] = c; have[c] = true end end
   lastSync = os.time()
+  tries = 0
   set('Status', V('TxtSync') .. ' ' .. os.date('%H:%M'))
   Draw()
 end
@@ -323,8 +326,13 @@ function Draw()
   local up = upcoming(now)
   local badge = 0
   for _, e in ipairs(up) do if e.t < now + 3 * 86400 then badge = badge + 1 end end
-  set('Badge', badge > 0 and tostring(badge) or '')
-  set('BadgeA', badge > 0 and '255' or '0')
+  if not lastSync and V('MoodleURL') ~= '' then
+    set('Badge', '\226\128\166')
+    set('BadgeA', '255')
+  else
+    set('Badge', badge > 0 and tostring(badge) or '')
+    set('BadgeA', badge > 0 and '255' or '0')
+  end
   drawHome(now)
   if view == 'course' then drawCourse(now) elseif view == 'settings' then drawSettings(now) end
   SKIN:Bang('!UpdateMeter', '*')
@@ -437,6 +445,20 @@ function Update()
     SKIN:Bang('!Move', tostring(x + w - 410), tostring(y + 8))
     Show('mini')
   end
+  if not lastSync and V('MoodleURL') ~= '' and os.time() - loadStart > 40 and tries < 5 then
+    tries = tries + 1
+    loadStart = os.time()
+    set('Status', V('TxtSlow'))
+    SKIN:Bang('!CommandMeasure', 'MeasureCal', 'Update')
+  end
   Draw()
   return 0
+end
+
+function SyncNow()
+  loadStart = os.time()
+  tries = 0
+  set('Status', V('TxtLoad'))
+  SKIN:Bang('!CommandMeasure', 'MeasureCal', 'Update')
+  Draw()
 end

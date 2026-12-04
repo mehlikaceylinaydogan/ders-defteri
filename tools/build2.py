@@ -70,7 +70,7 @@ TxtLeft=kaldı
 TxtLate=gecikti
 TxtLateN=gecikmiş
 TxtErr=Moodle'a ulaşılamadı, internetini kontrol et
-TxtLoad=Moodle yükleniyor…
+TxtLoad=Moodle yükleniyor… (ilk seferde 1 dakika sürebilir)\nTxtSlow=Moodle yavaş yanıt veriyor, tekrar deniyorum…
 TxtSync=Moodle güncellendi:
 TxtNone=Yaklaşan teslim yok
 TxtNoHw=Bu ders için yaklaşan ödev yok
@@ -119,8 +119,10 @@ for i in range(1, 5):
 S.append(head)
 sec('MeasureCal', Measure='WebParser', URL='#MoodleURL#', RegExp='(?s)^(.*)$', StringIndex=1, UpdateRate=9000, CodePage=65001,
     FinishAction='[!CommandMeasure MeasureScript "Refresh()"]',
-    OnConnectErrorAction='[!SetVariable Status "#TxtErr#"][!UpdateMeter *][!Redraw]')
-sec('MeasureScript', Measure='Script', ScriptFile='#@#DersDefteri.lua', UpdateDivider=600)
+    OnConnectErrorAction='[!SetVariable Status "#TxtErr#"][!UpdateMeter *][!Redraw]',
+    OnDownloadErrorAction='[!SetVariable Status "#TxtErr#"][!UpdateMeter *][!Redraw]',
+    OnRegExpErrorAction='[!CommandMeasure MeasureScript "Refresh()"]')
+sec('MeasureScript', Measure='Script', ScriptFile='#@#DersDefteri.lua', UpdateDivider=100)
 sec('MeasureBob', Measure='Calc', Formula='(MeasureBob+1)%40')
 sec('MeasureInput', Measure='Plugin', Plugin='InputText', X=66, Y=552, W=316, H=24, FontFace='Nunito', FontSize=10,
     FontColor='90,42,62', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
@@ -197,7 +199,7 @@ for i in range(1, 9):
 sec('MeterStatus', Meter='String', MeterStyle='StyTxt', X=18, Y='#FootY#', FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Home')
 sec('MeterSync', Meter='String', MeterStyle='StyTxt', X=382, Y='(#FootY#-2)', StringAlign='Right', FontSize=9, FontWeight=800, FontColor='#Berry#',
     Text='Yenile', SolidColor='0,0,0,1',
-    LeftMouseUpAction='[!SetVariable Status "#TxtLoad#"][!UpdateMeter *][!Redraw][!CommandMeasure MeasureCal "Update"]', Group='Home')
+    LeftMouseUpAction='[!CommandMeasure MeasureScript "SyncNow()"]', Group='Home')
 
 # ---------- COURSE (lined paper) ----------
 paper = {'Shape': 'Rectangle 3,64,394,566 | Fill Color 255,255,255 | StrokeWidth 0'}
@@ -253,7 +255,7 @@ sec('MeterSInfo', Meter='String', MeterStyle='StyTxt', X=20, Y=126, W=360, H=34,
     Text="Şifreni değil, Moodle'ın verdiği kişisel takvim bağlantısını kullanır. Bu bağlantıyı kimseyle paylaşma.", Group='Settings')
 sec('MeterSSync', Meter='String', MeterStyle='StyTxt', X=20, Y=164, W=360, ClipString=1, FontSize=9, FontWeight=800, Text='#SetSync#', Group='Settings')
 pill('BtnSyncNow', 'Settings', 20, 192, 120, 'Şimdi eşitle',
-     '[!SetVariable Status "#TxtLoad#"][!SetVariable SetSync "#TxtLoad#"][!UpdateMeter *][!Redraw][!CommandMeasure MeasureCal "Update"]',
+     '[!SetVariable SetSync "#TxtLoad#"][!CommandMeasure MeasureScript "SyncNow()"]',
      fill='229,143,177,255', hover='185,85,127,255', color='255,255,255')
 pill('BtnUrl', 'Settings', 148, 192, 150, 'Bağlantıyı değiştir', '[!CommandMeasure MeasureUrl "ExecuteBatch 1"]',
      fill='255,241,246,255', hover='247,198,217,255', color='#Berry#')

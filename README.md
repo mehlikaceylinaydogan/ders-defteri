@@ -31,3 +31,11 @@ Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takvim
 ## Fontlar
 
 Nunito ve Cormorant Garamond, SIL Open Font License 1.1 ile dağıtılır.
+
+## Sorun çıkarsa / kaldırma
+
+- **Kurulum penceresi kapanmıyorsa:** Ctrl + Shift + Esc ile Görev Yöneticisi'ni aç, *Rainmeter Skin Installer*'ı (veya *Rainmeter Setup*'ı) seçip **Görevi sonlandır**'a bas. Defter kurulmuş olur; sağ alttaki Rainmeter damla simgesine sağ tıklayıp **Refresh all** de.
+- **Rainmeter'ı kapatmak:** sağ alttaki saatin yanındaki (gerekirse ^ okunun içindeki) damla simgesine sağ tıkla → **Exit**.
+- **Sadece defteri kaldırmak:** deftere sağ tıkla → **Unload skin**.
+- **Rainmeter'ı tamamen silmek:** Windows Ayarlar → Uygulamalar → Rainmeter → Kaldır.
+

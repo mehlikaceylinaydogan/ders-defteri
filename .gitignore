@@ -1,2 +1,6 @@
 # Kişisel Moodle bağlantını içeren dosyaları yükleme
 Variables.local.inc
+
+__pycache__/
+*.pyc
+*.broken.json

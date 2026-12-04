@@ -1,0 +1,553 @@
+#!/usr/bin/env python3
+"""Ders Defteri core: one state file, one network call, no third-party deps.
+
+The Rainmeter skin this repo started from kept its state in Rainmeter
+variables and its notes in per-course .txt files. This core keeps the same
+ideas in one JSON file that any frontend can read: the Omarchy shell plugin
+today, a macOS or Windows app later. Anything that *changes* state goes
+through this CLI so the rules live in one tested place.
+
+    dd.py state                      print state (created on first run)
+    dd.py sync                       fetch the Moodle calendar, merge it
+    dd.py set moodleUrl <url>        settings: Moodle iCal URL
+    dd.py set bob <true|false>       settings: notebook sways
+    dd.py item add --course ID --kind note|task --text T [--due MS]
+    dd.py item text --course ID --item ID --text T
+    dd.py item toggle --course ID --item ID
+    dd.py item delete --course ID --item ID
+    dd.py course add --name NAME [--code CODE]
+    dd.py md toggle --uid UID        mark a Moodle deadline done / not done
+
+Every mutating command prints {"ok": true, ...} and rewrites the state file;
+the frontend then re-reads it. Failures print {"ok": false, "error": ...}
+and exit 1, so the last good state is never half-written.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import socket
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SCHEMA = 2
+MAX_ICS_BYTES = 4 * 1024 * 1024
+MAX_EVENTS = 400
+MAX_ITEMS = 600
+MAX_TEXT = 400
+KEEP_PAST_MS = 30 * 86400 * 1000
+
+PALETTE = [
+    "#e58fb1", "#c97b9b", "#f2a7c3", "#b9557f",
+    "#eaa0b8", "#d4789c", "#f5b8cf", "#a8607e",
+]
+
+# Her dersler: the codes her Moodle calendar uses, in her order, with the
+# names she reads. The calendar supplies the codes; these supply the names.
+DEFAULT_COURSES = [
+    ("SPA 201.01", "Pre-Intermediate Spanish I"),
+    ("ENGL105.02", "Introduction to Literary Forms I"),
+    ("PE 151.06", "Pilates I"),
+    ("TR 203.03", "IT for Translators"),
+    ("TR 215.01", "Technical Translation"),
+    ("TR 407.01", "Translation of Prose Fiction"),
+]
+
+CODE_PREFIX = re.compile(r"^\d{4}/\d{4}-\d+\s*")
+HIDDEN = re.compile(r"attendance|yoklama", re.I)
+OPENS = re.compile(r"\s(opens|açılıyor|başlıyor|başlar)$", re.I)
+SUFFIXES = [re.compile(r"\scloses$", re.I), re.compile(r"\sis due$", re.I), re.compile(r"\sdue$", re.I)]
+
+
+# --------------------------------------------------------------- locations
+
+def state_dir() -> Path:
+    """Where this platform keeps a small app's state."""
+    override = os.environ.get("DD_HOME")
+    if override:
+        return Path(override)
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "DersDefteri"
+    if os.name == "nt":
+        return Path(os.environ.get("APPDATA") or Path.home()) / "DersDefteri"
+    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "omarchy" / "ders-defteri"
+
+
+def state_path() -> Path:
+    return state_dir() / "state.json"
+
+
+# ------------------------------------------------------------------- state
+
+def now_ms() -> int:
+    return int(time.time() * 1000)
+
+
+def new_id(seed: str = "") -> str:
+    raw = f"{seed}{time.time_ns()}{os.getpid()}"
+    return hashlib.sha1(raw.encode()).hexdigest()[:10]
+
+
+def default_state() -> dict:
+    courses = []
+    for index, (code, name) in enumerate(DEFAULT_COURSES):
+        courses.append({
+            "id": new_id(code),
+            "name": name,
+            "code": code,
+            "color": PALETTE[index % len(PALETTE)],
+            "aliases": [],
+            "topics": [{"id": new_id("notlar"), "name": "Notlar", "items": []}],
+        })
+    return {
+        "version": SCHEMA,
+        "updatedAt": now_ms(),
+        "settings": {"moodleUrl": "", "bob": True, "scale": 1.0},
+        "courses": courses,
+        "moodle": {"items": [], "done": {}, "syncedAt": 0, "error": ""},
+    }
+
+
+def _clean_state(raw) -> dict:
+    """Repair anything a hand edit or an older version could have broken."""
+    if not isinstance(raw, dict):
+        return default_state()
+    state = raw
+    if not isinstance(state.get("courses"), list):
+        state["courses"] = []
+    settings = state.get("settings")
+    if not isinstance(settings, dict):
+        settings = {}
+    settings.setdefault("moodleUrl", "")
+    settings.setdefault("bob", True)
+    settings.setdefault("scale", 1.0)
+    state["settings"] = settings
+    moodle = state.get("moodle")
+    if not isinstance(moodle, dict):
+        moodle = {}
+    moodle.setdefault("items", [])
+    moodle.setdefault("done", {})
+    moodle.setdefault("syncedAt", 0)
+    moodle.setdefault("error", "")
+    state["moodle"] = moodle
+    state["version"] = SCHEMA
+    return state
+
+
+def load() -> dict:
+    path = state_path()
+    if not path.exists():
+        state = default_state()
+        save(state)
+        return state
+    try:
+        return _clean_state(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError):
+        # A broken file must not cost her the notebook: keep it aside, start
+        # from defaults, and let the next write land in the usual place.
+        try:
+            path.replace(path.with_suffix(".broken.json"))
+        except OSError:
+            pass
+        state = default_state()
+        save(state)
+        return state
+
+
+def save(state: dict) -> None:
+    state["updatedAt"] = now_ms()
+    path = state_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".state-", suffix=".json")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as fh:
+            json.dump(state, fh, ensure_ascii=False, indent=1)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def find_course(state: dict, course_id: str):
+    for course in state.get("courses", []):
+        if course.get("id") == course_id:
+            return course
+    return None
+
+
+def all_items(course: dict):
+    for topic in course.get("topics", []):
+        for item in topic.get("items", []):
+            yield topic, item
+
+
+def add_item(course: dict, kind: str, text: str, due=None) -> dict:
+    topics = course.setdefault("topics", [])
+    if not topics:
+        topics.append({"id": new_id("notlar"), "name": "Notlar", "items": []})
+    total = sum(len(t.get("items", [])) for t in topics)
+    if total >= MAX_ITEMS:
+        raise ValueError("defter doldu: önce birkaç notu sil")
+    item = {
+        "id": new_id("item"),
+        "kind": "task" if kind == "task" else "note",
+        "text": clean_text(text),
+        "due": int(due) if due else None,
+        "done": False,
+        "createdAt": now_ms(),
+    }
+    topics[0].setdefault("items", []).append(item)
+    return item
+
+
+def clean_text(text: str) -> str:
+    flat = " ".join(str(text or "").split())
+    return flat[:MAX_TEXT]
+
+
+# --------------------------------------------------------------------- ICS
+
+def unfold(raw: str) -> list:
+    body = raw.replace("\r\n", "\n").replace("\r", "\n")
+    body = re.sub(r"\n[ \t]", "", body)  # RFC 5545 folding
+    return body.split("\n")
+
+
+def unescape(value: str) -> str:
+    out = value.replace("\\n", " ").replace("\\N", " ")
+    out = re.sub(r"\\([,;\\])", r"\1", out)
+    for pattern in SUFFIXES:
+        out = pattern.sub("", out)
+    return " ".join(out.split()).strip()
+
+
+def field(block: str, key: str):
+    match = re.search(r"\n" + key + r"(?:;[^:\r\n]*)?:([^\r\n]*)", "\n" + block)
+    return match.group(1) if match else None
+
+
+def parse_due(value):
+    """DTSTART -> epoch ms, local wall time. Date-only means end of day."""
+    if not value:
+        return None
+    stamp = value.strip()
+    match = re.match(r"^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2}))?(Z?)$", stamp)
+    if not match:
+        return None
+    year, month, day, hour, minute, second, zulu = match.groups()
+    try:
+        parts = (int(year), int(month), int(day),
+                 int(hour) if hour else 23,
+                 int(minute) if minute else 59,
+                 int(second) if second else 0)
+    except ValueError:
+        return None
+    naive = time.mktime(parts + (0, 0, -1))
+    if zulu == "Z":
+        # UTC stamps are the only case where the machine's offset matters.
+        offset = time.mktime(time.localtime()) - time.mktime(time.gmtime())
+        naive -= offset
+    return int(naive * 1000)
+
+
+def course_code(category: str) -> str:
+    first = (category or "").split(",")[0]
+    return CODE_PREFIX.sub("", first).strip()
+
+
+def parse_ics(raw: str) -> list:
+    """VEVENT blocks -> [{uid, title, due, code}], with the skin's rules."""
+    raw = "\n".join(unfold(raw))
+    events = []
+    for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", raw, re.S):
+        title = unescape(field(block, "SUMMARY") or "Moodle")
+        if not title:
+            continue
+        due = parse_due(field(block, "DTSTART"))
+        if due is None:
+            continue
+        if HIDDEN.search(title) or OPENS.search(title):
+            continue
+        code = course_code(field(block, "CATEGORIES") or "")
+        uid = (field(block, "UID") or "").strip()
+        if not uid:
+            uid = hashlib.sha1(f"{title}{due}{code}".encode()).hexdigest()[:16]
+        events.append({"uid": uid[:120], "title": title[:MAX_TEXT], "due": due, "code": code[:60]})
+        if len(events) >= MAX_EVENTS:
+            break
+    events.sort(key=lambda e: e["due"])
+    return events
+
+
+# Same words the Rainmeter widget shows, so her two notebooks never disagree
+# about the same broken link. Txt* in rainmeter/DersDefteri/DersDefteri.ini.
+TXT_NO_URL = "Moodle takvim bağlantını eklemek için Ayarlar'a dokun."
+TXT_BAD_LINK = ("Bu bağlantı Moodle takvim bağlantısı değil. Ayarlar'dan "
+                "export_execute.php içeren bağlantıyı yapıştır.")
+TXT_OLD_LINK = ("Moodle takvim yerine giriş sayfası döndü: bağlantı eski ya da eksik. "
+                "Moodle'dan yeni takvim bağlantısı al.")
+TXT_NO_ANSWER = "Moodle cevap vermiyor. Biraz sonra Yenile'ye bas."
+TXT_ERROR = "Moodle'a ulaşılamadı. İnternetini kontrol et, sonra Yenile'ye bas."
+
+
+def tidy_url(value: str) -> str:
+    """A link copied out of a web page can arrive with &amp; instead of &."""
+    return str(value or "").replace("&amp;", "&").replace("\u0026amp;", "&").strip()
+
+
+def fetch(url: str, timeout: int = 15) -> str:
+    if not re.match(r"^https?://", url or "", re.I):
+        raise ValueError("Moodle bağlantısı https:// ile başlamalı")
+    request = urllib.request.Request(url, headers={
+        "User-Agent": "DersDefteri/2 (+omarchy)",
+        "Accept": "text/calendar, */*",
+    })
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        blob = response.read(MAX_ICS_BYTES + 1)
+    if len(blob) > MAX_ICS_BYTES:
+        raise ValueError("takvim dosyası çok büyük")
+    return blob.decode("utf-8", "replace")
+
+
+# -------------------------------------------------------------------- sync
+
+def ensure_course(state: dict, code: str) -> dict:
+    if not code:
+        return {}
+    for course in state["courses"]:
+        haystack = [course.get("code", ""), course.get("name", "")] + list(course.get("aliases") or [])
+        if any(squash(value) == squash(code) for value in haystack):
+            if not course.get("code"):
+                course["code"] = code
+            return course
+    course = {
+        "id": new_id(code),
+        "name": code,
+        "code": code,
+        "color": PALETTE[len(state["courses"]) % len(PALETTE)],
+        "aliases": [],
+        "topics": [{"id": new_id("notlar"), "name": "Notlar", "items": []}],
+    }
+    state["courses"].append(course)
+    return course
+
+
+def squash(value: str) -> str:
+    text = str(value or "").lower().replace("ı", "i").replace("İ", "i")
+    return CODE_PREFIX.sub("", text).replace(" ", "")
+
+
+def apply_events(state: dict, events: list) -> dict:
+    now = now_ms()
+    done = state["moodle"].get("done") or {}
+    keep = []
+    for event in events:
+        if event["due"] < now - KEEP_PAST_MS and event["uid"] not in done:
+            continue
+        keep.append(event)
+        ensure_course(state, event["code"])
+    state["moodle"]["items"] = keep
+    state["moodle"]["done"] = {k: v for k, v in done.items() if any(e["uid"] == k for e in keep)}
+    state["moodle"]["syncedAt"] = now
+    state["moodle"]["error"] = ""
+    return state
+
+
+def sync_fail(state: dict, message: str) -> dict:
+    state["moodle"]["error"] = message
+    save(state)
+    return {"ok": False, "error": message, "count": len(state["moodle"]["items"])}
+
+
+def sync(state: dict) -> dict:
+    url = tidy_url(state["settings"].get("moodleUrl"))
+    if url != str(state["settings"].get("moodleUrl") or ""):
+        state["settings"]["moodleUrl"] = url
+    if not url:
+        return sync_fail(state, TXT_NO_URL)
+    if "export_execute.php" not in url:
+        return sync_fail(state, TXT_BAD_LINK)
+
+    try:
+        raw = fetch(url)
+    except urllib.error.HTTPError:
+        return sync_fail(state, TXT_OLD_LINK)
+    except (TimeoutError, socket.timeout):
+        return sync_fail(state, TXT_NO_ANSWER)
+    except (urllib.error.URLError, OSError) as exc:
+        # A DNS failure and a refused connection mean the same thing to her.
+        if isinstance(getattr(exc, "reason", None), (TimeoutError, socket.timeout)):
+            return sync_fail(state, TXT_NO_ANSWER)
+        return sync_fail(state, TXT_ERROR)
+    except ValueError:
+        return sync_fail(state, TXT_BAD_LINK)
+
+    if raw.strip() == "":
+        return sync_fail(state, TXT_ERROR)
+    lowered = raw[:4000].lower()
+    if "<html" in lowered or "<!doctype" in lowered or "BEGIN:VCALENDAR" not in raw:
+        return sync_fail(state, TXT_OLD_LINK)
+
+    try:
+        events = parse_ics(raw)
+    except ValueError:
+        return sync_fail(state, TXT_OLD_LINK)
+
+    apply_events(state, events)
+    save(state)
+    return {"ok": True, "error": "", "count": len(state["moodle"]["items"])}
+
+
+# --------------------------------------------------------------------- CLI
+
+def fail(message: str) -> int:
+    print(json.dumps({"ok": False, "error": message}, ensure_ascii=False))
+    return 1
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="dd.py", description="Ders Defteri core")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("state")
+    # Where the state file lives, for hosts (the QML plugin) that must read it
+    # directly instead of shelling out for every render.
+    sub.add_parser("path")
+    sub.add_parser("sync")
+
+    setting = sub.add_parser("set")
+    setting.add_argument("key", choices=["moodleUrl", "bob", "scale"])
+    setting.add_argument("value")
+
+    item = sub.add_parser("item")
+    item.add_argument("action", choices=["add", "toggle", "delete", "text"])
+    item.add_argument("--course", required=True)
+    item.add_argument("--item", default="")
+    item.add_argument("--kind", default="note", choices=["note", "task"])
+    item.add_argument("--text", default="")
+    item.add_argument("--due", type=int, default=None)
+
+    course = sub.add_parser("course")
+    course.add_argument("action", choices=["add"])
+    course.add_argument("--name", required=True)
+    course.add_argument("--code", default="")
+
+    moodle = sub.add_parser("md")
+    moodle.add_argument("action", choices=["toggle"])
+    moodle.add_argument("--uid", required=True)
+
+    args = parser.parse_args(argv)
+    state = load()
+
+    if args.command == "state":
+        print(json.dumps(state, ensure_ascii=False))
+        return 0
+
+    if args.command == "path":
+        # The hosts read the file directly, so this is where a fresh install
+        # gets its first notebook on disk.
+        load()
+        print(str(state_path()))
+        return 0
+
+    if args.command == "sync":
+        result = sync(state)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["ok"] else 1
+
+    if args.command == "set":
+        value = args.value
+        if args.key == "bob":
+            value = str(value).lower() in ("1", "true", "yes", "on")
+        elif args.key == "scale":
+            try:
+                value = max(0.7, min(1.6, float(value)))
+            except ValueError:
+                return fail("ölçek sayı olmalı")
+        elif args.key == "moodleUrl":
+            value = tidy_url(value)
+            if value and not re.match(r"^https?://", value, re.I):
+                return fail("bağlantı https:// ile başlamalı")
+        state["settings"][args.key] = value
+        save(state)
+        print(json.dumps({"ok": True, "settings": state["settings"]}, ensure_ascii=False))
+        return 0
+
+    if args.command == "item":
+        target = find_course(state, args.course)
+        if target is None:
+            return fail("ders bulunamadı")
+        if args.action == "add":
+            text = clean_text(args.text)
+            if not text:
+                return fail("boş not eklenmez")
+            added = add_item(target, args.kind, text, args.due)
+            save(state)
+            print(json.dumps({"ok": True, "item": added}, ensure_ascii=False))
+            return 0
+        for _, entry in all_items(target):
+            if entry.get("id") != args.item:
+                continue
+            if args.action == "toggle":
+                entry["done"] = not entry.get("done", False)
+            elif args.action == "delete":
+                target["topics"] = [
+                    dict(topic, items=[i for i in topic.get("items", []) if i.get("id") != args.item])
+                    for topic in target["topics"]
+                ]
+            else:
+                text = clean_text(args.text)
+                if not text:
+                    return fail("boş metin")
+                entry["text"] = text
+            save(state)
+            print(json.dumps({"ok": True}, ensure_ascii=False))
+            return 0
+        return fail("not bulunamadı")
+
+    if args.command == "course":
+        name = clean_text(args.name)
+        if not name:
+            return fail("ders adı boş")
+        added = {
+            "id": new_id(name),
+            "name": name,
+            "code": clean_text(args.code),
+            "color": PALETTE[len(state["courses"]) % len(PALETTE)],
+            "aliases": [],
+            "topics": [{"id": new_id("notlar"), "name": "Notlar", "items": []}],
+        }
+        state["courses"].append(added)
+        save(state)
+        print(json.dumps({"ok": True, "course": added}, ensure_ascii=False))
+        return 0
+
+    if args.command == "md":
+        done = state["moodle"].setdefault("done", {})
+        if done.get(args.uid):
+            done.pop(args.uid, None)
+        else:
+            done[args.uid] = True
+        save(state)
+        print(json.dumps({"ok": True}, ensure_ascii=False))
+        return 0
+
+    return fail("bilinmeyen komut")
+
+
+if __name__ == "__main__":
+    sys.exit(main())

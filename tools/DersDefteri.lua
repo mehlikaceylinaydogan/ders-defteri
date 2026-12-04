@@ -1,0 +1,437 @@
+-- Ders Defteri v2: Moodle iCal + notes, three views (home, course, settings)
+local events = {}
+local courses = {}
+local started = false
+local offset = 0
+local view = 'mini'
+local cur = 1
+local shift = 0
+local tipIdx = 0
+local lastSync = nil
+local notes = {}
+local npage = 0
+local editing = nil
+local names = {
+  ['ENGL105.02'] = 'Introduction to Literary Forms I',
+  ['PE 151.06'] = 'Pilates I',
+  ['SPA 201.01'] = 'Pre-Intermediate Spanish I',
+  ['TR 203.03'] = 'IT for Translators',
+  ['TR 215.01'] = 'Technical Translation',
+  ['TR 407.01'] = 'Translation of Prose Fiction',
+}
+local order = {'SPA 201.01','ENGL105.02','PE 151.06','TR 203.03','TR 215.01','TR 407.01'}
+local DOTS = {'229,143,177','185,85,127','244,167,195','211,107,152','201,127,163','235,159,191','194,24,91','242,184,207'}
+
+local function V(name) return SKIN:GetVariable(name) or '' end
+local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
+
+function Initialize()
+  offset = os.time() - os.time(os.date('!*t'))
+  for _, c in ipairs(order) do courses[#courses + 1] = c end
+end
+
+local function field(b, key)
+  local v = b:match('\n' .. key .. '[^:\r\n]*:([^\r\n]*)')
+  if not v then return nil end
+  v = (v:gsub('\\[nN]', ' '))
+  v = (v:gsub('\\([,;\\])', '%1'))
+  return v
+end
+
+local function parseTime(s)
+  if not s then return nil end
+  local y, mo, d, rest = s:match('^(%d%d%d%d)(%d%d)(%d%d)(.*)$')
+  if not y then return nil end
+  local h, mi, se, z = rest:match('^T(%d%d)(%d%d)(%d%d)(Z?)')
+  if not h then
+    return os.time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = 23, min = 59, sec = 0})
+  end
+  local t = os.time({year = tonumber(y), month = tonumber(mo), day = tonumber(d), hour = tonumber(h), min = tonumber(mi), sec = tonumber(se)})
+  if z == 'Z' then t = t + offset end
+  return t
+end
+
+local function code(cat)
+  local c = cat:gsub('^%d%d%d%d/%d%d%d%d%-%d+%s*', '')
+  c = c:gsub('%s+', ' '):gsub('^ ', ''):gsub(' $', '')
+  return c
+end
+
+local OPENS = {' opens$', ' a\195\167\196\177l\196\177yor$', ' ba\197\159l\196\177yor$'}
+local SUFFIX = {' closes$', ' is due$', ' due$'}
+
+function Refresh()
+  local raw = SKIN:GetMeasure('MeasureCal'):GetStringValue() or ''
+  if not raw:find('BEGIN:VCALENDAR', 1, true) then
+    set('Status', V('TxtErr'))
+    Draw()
+    return
+  end
+  raw = raw:gsub('\r?\n[ \t]', '')
+  raw = '\n' .. raw
+  events = {}
+  local seen = {}
+  for blk in raw:gmatch('BEGIN:VEVENT(.-)END:VEVENT') do
+    local b = '\n' .. blk
+    local title = field(b, 'SUMMARY') or 'Moodle'
+    local t = parseTime(field(b, 'DTSTART'))
+    local cat = field(b, 'CATEGORIES') or ''
+    cat = cat:match('^[^,]*') or ''
+    local low = title:lower()
+    local skip = low:find('attendance', 1, true) or low:find('yoklama', 1, true)
+    for _, p in ipairs(OPENS) do if low:find(p) then skip = true end end
+    if t and not skip then
+      for _, p in ipairs(SUFFIX) do title = (title:gsub(p, '')) end
+      local c = code(cat)
+      events[#events + 1] = {title = title, t = t, code = c}
+      if c ~= '' then seen[c] = true end
+    end
+  end
+  table.sort(events, function(a, b) return a.t < b.t end)
+  local have = {}
+  for _, c in ipairs(courses) do have[c] = true end
+  for c in pairs(seen) do if not have[c] then courses[#courses + 1] = c; have[c] = true end end
+  lastSync = os.time()
+  set('Status', V('TxtSync') .. ' ' .. os.date('%H:%M'))
+  Draw()
+end
+
+-- "2 gün kaldı" style, and a short big/unit pair for cards
+local function left(sec)
+  local late = sec < 0
+  local a = math.abs(sec)
+  local s
+  if a < 3600 then
+    s = math.max(1, math.floor(a / 60 + 0.5)) .. ' ' .. V('TxtMin')
+  elseif a < 86400 then
+    s = math.floor(a / 3600) .. ' ' .. V('TxtHour') .. ' ' .. math.floor((a % 3600) / 60) .. ' ' .. V('TxtMin')
+  else
+    s = math.floor(a / 86400) .. ' ' .. V('TxtDay') .. ' ' .. math.floor((a % 86400) / 3600) .. ' ' .. V('TxtHour')
+  end
+  return s .. ' ' .. (late and V('TxtLate') or V('TxtLeft'))
+end
+local function big(sec)
+  local a = math.abs(sec)
+  if a >= 86400 then return math.floor(a / 86400) .. ' ' .. V('TxtDay') end
+  if a >= 3600 then return math.floor(a / 3600) .. ' ' .. V('TxtHour') end
+  return math.max(1, math.floor(a / 60 + 0.5)) .. ' ' .. V('TxtMin')
+end
+
+local function upcoming(now)
+  local up = {}
+  for _, e in ipairs(events) do
+    if e.t > now - 86400 then up[#up + 1] = e end
+  end
+  return up
+end
+
+local function courseIndex(c)
+  for i, x in ipairs(courses) do if x == c then return i end end
+  return nil
+end
+
+-- ---------- notes (one line = one note, "x " at the start = done) ----------
+local function fileName(c) return (c:gsub('[^%w%.]', '_')) end
+local function notesPath(c) return V('SETTINGSPATH') .. 'DersDefteri-' .. fileName(c) .. '.txt' end
+
+local function isTemplate(line, c)
+  if line == '' or line == '-' or line == '- ' then return true end
+  if line:sub(1, #c) == c then return true end
+  if line == 'Notlar:' or line:find('^Yap') then return true end
+  return false
+end
+
+local function readLines(path)
+  local f = io.open(path, 'r')
+  if not f then return nil end
+  local out = {}
+  for line in f:lines() do
+    line = line:gsub('^\239\187\191', ''):gsub('\r$', '')
+    out[#out + 1] = line
+  end
+  f:close()
+  return out
+end
+
+local function loadNotes(c)
+  notes = {}
+  local lines = readLines(notesPath(c))
+  if not lines then
+    -- move notes from the first version of the skin, if any
+    lines = readLines(V('@') .. 'Notlar\\' .. fileName(c) .. '.txt') or {}
+    local keep = {}
+    for _, l in ipairs(lines) do
+      local s = l:gsub('^%-%s*', '')
+      if not isTemplate(l, c) and s ~= '' then keep[#keep + 1] = s end
+    end
+    lines = keep
+  end
+  for _, l in ipairs(lines) do
+    if l ~= '' then
+      local done = l:sub(1, 2) == 'x '
+      notes[#notes + 1] = {text = done and l:sub(3) or l, done = done}
+    end
+  end
+end
+
+local function saveNotes(c)
+  local f = io.open(notesPath(c), 'w')
+  if not f then set('Status', V('TxtNoSave')); return end
+  f:write('\239\187\191')
+  for _, n in ipairs(notes) do f:write((n.done and 'x ' or '') .. n.text .. '\n') end
+  f:close()
+end
+
+-- ---------- idea line ----------
+local function idea(now)
+  local up = upcoming(now)
+  local list = {}
+  for _, e in ipairs(up) do
+    if e.t < now + 3 * 86400 and #list < 3 then
+      local tpl = e.t < now and V('TipLate') or V('TipNear')
+      local s = tpl:gsub('{T}', function() return e.title end)
+      s = s:gsub('{C}', function() return e.code end)
+      s = s:gsub('{L}', function() return big(e.t - now) end)
+      list[#list + 1] = s
+    end
+  end
+  for i = 1, 8 do
+    local t = V('Tip' .. i)
+    if t ~= '' then list[#list + 1] = t end
+  end
+  local n = #list
+  if n == 0 then return '' end
+  return list[(tipIdx % n) + 1]
+end
+
+-- ---------- drawing ----------
+local function drawHome(now)
+  local up = upcoming(now)
+  local late = 0
+  for _, e in ipairs(up) do if e.t < now then late = late + 1 end end
+  if shift > math.max(0, #up - 3) then shift = math.max(0, #up - 3) end
+  local info = ''
+  if late > 0 then info = late .. ' ' .. V('TxtLateN') end
+  if #up > 3 then info = info .. (info ~= '' and '  \194\183  ' or '') .. (shift + 1) .. '-' .. math.min(#up, shift + 3) .. ' / ' .. #up end
+  set('UpInfo', info)
+  for i = 1, 3 do
+    local e = up[shift + i]
+    if e then
+      local d = e.t - now
+      local hot = d < 86400
+      set('K' .. i .. 'A', '255')
+      set('K' .. i .. 'B', big(d))
+      set('K' .. i .. 'T', e.title)
+      set('K' .. i .. 'M', (d < 0 and (V('TxtLate') .. ' \194\183 ') or '') .. e.code)
+      set('K' .. i .. 'Col', hot and V('Red') or V('Berry'))
+      set('K' .. i .. 'Line', hot and V('Red') or V('Line'))
+      set('K' .. i .. 'Fill', hot and V('Soft') or '255,255,255')
+      set('K' .. i .. 'Go', tostring(courseIndex(e.code) or 0))
+    else
+      set('K' .. i .. 'A', '0')
+      set('K' .. i .. 'B', ''); set('K' .. i .. 'T', (i == 1 and #up == 0) and V('TxtNone') or ''); set('K' .. i .. 'M', '')
+      set('K' .. i .. 'Go', '0')
+    end
+  end
+  for i = 1, 8 do
+    local c = courses[i]
+    if c then
+      local n = 0
+      for _, e in ipairs(up) do if e.code == c and e.t > now then n = n + 1 end end
+      set('C' .. i .. 'C', c)
+      set('C' .. i .. 'N', names[c] or '')
+      set('C' .. i .. 'Ct', n > 0 and tostring(n) or '')
+      set('C' .. i .. 'Dot', DOTS[i])
+      set('C' .. i .. 'A', '255')
+    else
+      set('C' .. i .. 'C', ''); set('C' .. i .. 'N', ''); set('C' .. i .. 'Ct', ''); set('C' .. i .. 'A', '0')
+    end
+  end
+  local n = math.min(#courses, 8)
+  for i = n + 1, 8 do SKIN:Bang('!HideMeterGroup', 'Row' .. i) end
+  set('FootY', tostring(330 + n * 38 + 12))
+  set('PanelH', tostring(330 + n * 38 + 44))
+  set('Idea', idea(now))
+end
+
+local function drawCourse(now)
+  local c = courses[cur] or ''
+  set('CurC', c)
+  set('CurN', names[c] or '')
+  set('CurDot', DOTS[cur] or DOTS[1])
+  local mine = {}
+  for _, e in ipairs(events) do
+    if e.code == c and e.t > now - 86400 then mine[#mine + 1] = e end
+  end
+  set('MdN', #mine > 0 and tostring(#mine) or '')
+  for i = 1, 4 do
+    local e = mine[i]
+    if e then
+      local d = e.t - now
+      set('P' .. i .. 'T', e.title)
+      set('P' .. i .. 'L', left(d))
+      set('P' .. i .. 'Col', d < 86400 and V('Red') or V('Berry'))
+    else
+      set('P' .. i .. 'T', (i == 1) and V('TxtNoHw') or '')
+      set('P' .. i .. 'L', '')
+    end
+  end
+  local pages = math.max(1, math.ceil(#notes / 8))
+  if npage < 1 or npage > pages then npage = pages end
+  local base = (npage - 1) * 8
+  for i = 1, 8 do
+    local n = notes[base + i]
+    if n then
+      set('N' .. i .. 'T', n.text)
+      set('N' .. i .. 'Box', n.done and '\226\153\165' or '\226\153\161')
+      set('N' .. i .. 'Pat', n.done and '.+' or '(?!)')
+      set('N' .. i .. 'Col', n.done and V('Mute') or V('Ink'))
+      set('N' .. i .. 'X', '\195\151')
+    else
+      set('N' .. i .. 'T', ''); set('N' .. i .. 'Box', ''); set('N' .. i .. 'X', '')
+    end
+  end
+  set('NPage', pages > 1 and (npage .. ' / ' .. pages) or '')
+  set('NPrev', npage > 1 and '\226\128\185' or '')
+  set('NNext', npage < pages and '\226\128\186' or '')
+  set('NoteEmpty', #notes == 0 and V('TxtNoNotes') or '')
+  set('PanelH', '636')
+end
+
+local function drawSettings(now)
+  local up = upcoming(now)
+  if lastSync then
+    set('SetSync', V('TxtLast') .. ' ' .. os.date('%d.%m %H:%M', lastSync) .. '  \194\183  ' .. #events .. ' ' .. V('TxtEvents'))
+  else
+    set('SetSync', V('Status'))
+  end
+  for i = 1, 8 do
+    local c = courses[i]
+    set('S' .. i, c and (c .. '   ' .. (names[c] or '')) or '')
+  end
+  set('BobTxt', (tonumber(V('Bob')) or 1) > 0 and V('TxtOn') or V('TxtOff'))
+  set('PanelH', '600')
+end
+
+function Draw()
+  local now = os.time()
+  local up = upcoming(now)
+  local badge = 0
+  for _, e in ipairs(up) do if e.t < now + 3 * 86400 then badge = badge + 1 end end
+  set('Badge', badge > 0 and tostring(badge) or '')
+  set('BadgeA', badge > 0 and '255' or '0')
+  drawHome(now)
+  if view == 'course' then drawCourse(now) elseif view == 'settings' then drawSettings(now) end
+  SKIN:Bang('!UpdateMeter', '*')
+  SKIN:Bang('!Redraw')
+end
+
+function Show(v)
+  view = v
+  for _, g in ipairs({'Mini', 'Panel', 'Home', 'Course', 'Settings'}) do SKIN:Bang('!HideMeterGroup', g) end
+  if v == 'mini' then
+    SKIN:Bang('!ShowMeterGroup', 'Mini')
+  else
+    SKIN:Bang('!ShowMeterGroup', 'Panel')
+    if v == 'home' then SKIN:Bang('!ShowMeterGroup', 'Home')
+    elseif v == 'course' then SKIN:Bang('!ShowMeterGroup', 'Course')
+    elseif v == 'settings' then SKIN:Bang('!ShowMeterGroup', 'Settings') end
+  end
+  Draw()
+end
+
+function Open(i)
+  if not courses[i] then return end
+  cur = i
+  npage = 0
+  loadNotes(courses[i])
+  Show('course')
+end
+
+function OpenCard(i)
+  local g = tonumber(V('K' .. i .. 'Go')) or 0
+  if g > 0 then Open(g) end
+end
+
+function Shift(d)
+  shift = math.max(0, shift + d)
+  Draw()
+end
+
+function NextTip()
+  tipIdx = tipIdx + 1
+  Draw()
+end
+
+function AddNote()
+  local t = V('NewNote'):gsub('^%s+', ''):gsub('%s+$', '')
+  if t == '' then return end
+  notes[#notes + 1] = {text = t, done = false}
+  npage = 0
+  saveNotes(courses[cur])
+  Draw()
+end
+
+local function idx(i) return (npage - 1) * 8 + i end
+
+function ToggleNote(i)
+  local n = notes[idx(i)]
+  if not n then return end
+  n.done = not n.done
+  saveNotes(courses[cur])
+  Draw()
+end
+
+function DeleteNote(i)
+  if not notes[idx(i)] then return end
+  table.remove(notes, idx(i))
+  saveNotes(courses[cur])
+  Draw()
+end
+
+function StartEdit(i)
+  local n = notes[idx(i)]
+  if not n then return end
+  editing = idx(i)
+  SKIN:Bang('!SetOption', 'MeasureEdit', 'Y', tostring(322 + (i - 1) * 28))
+  SKIN:Bang('!SetOption', 'MeasureEdit', 'DefaultValue', n.text)
+  SKIN:Bang('!UpdateMeasure', 'MeasureEdit')
+  SKIN:Bang('!CommandMeasure', 'MeasureEdit', 'ExecuteBatch 1')
+end
+
+function EditNote()
+  local n = notes[editing or 0]
+  if not n then return end
+  local t = V('EditText'):gsub('^%s+', ''):gsub('%s+$', '')
+  if t == '' then table.remove(notes, editing) else n.text = t end
+  editing = nil
+  saveNotes(courses[cur])
+  Draw()
+end
+
+function NotePage(d)
+  npage = math.max(1, npage + d)
+  Draw()
+end
+
+function ToggleBob()
+  local b = (tonumber(V('Bob')) or 1) > 0 and '0' or '1'
+  set('Bob', b)
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'Bob', b, V('@') .. 'Variables.inc')
+  Draw()
+end
+
+function Update()
+  if not started then
+    started = true
+    local x = tonumber(SKIN:GetVariable('WORKAREAX')) or 0
+    local w = tonumber(SKIN:GetVariable('WORKAREAWIDTH')) or 1920
+    local y = tonumber(SKIN:GetVariable('WORKAREAY')) or 0
+    SKIN:Bang('!ZPos', '-2')
+    SKIN:Bang('!Draggable', '0')
+    SKIN:Bang('!Move', tostring(x + w - 410), tostring(y + 8))
+    Show('mini')
+  end
+  Draw()
+  return 0
+end

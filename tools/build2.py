@@ -1,0 +1,288 @@
+import os, shutil, zipfile, struct, io
+src = '/tmp/rm2'
+out = '/tmp/rm2/out'
+shutil.rmtree(out, ignore_errors=True)
+base = f'{out}/DersDefteri'
+R = '@Resources'
+os.makedirs(f'{base}/{R}/Images'); os.makedirs(f'{base}/{R}/Fonts')
+for f in ['defter.png', 'kurdele.png']:
+    shutil.copy(f'/tmp/rm/DersDefteri/{R}/Images/{f}', f'{base}/{R}/Images/{f}')
+for a, b in [('f1.ttf', 'CormorantGaramond-BoldItalic.ttf'), ('f2.ttf', 'Nunito-Bold.ttf'), ('f3.ttf', 'Nunito-ExtraBold.ttf'), ('f4.ttf', 'Nunito-Black.ttf')]:
+    shutil.copy(f'/tmp/fonts/{a}', f'{base}/{R}/Fonts/{b}')
+open(f'{base}/{R}/Fonts/LISENS.txt', 'w', encoding='utf-8').write(
+    'Nunito (Vernon Adams, Cyreal) ve Cormorant Garamond (Christian Thalmann) fontlari\r\n'
+    'SIL Open Font License 1.1 ile dagitilir: https://openfontlicense.org\r\n')
+url = os.environ.get('MOODLE_URL', '')
+open(f'{base}/{R}/Variables.inc', 'w', encoding='utf-16').write(
+    f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\nBob=1\r\n")
+lua = open(f'{src}/DersDefteri.lua', encoding='utf-8').read().replace('\n', '\r\n')
+open(f'{base}/{R}/DersDefteri.lua', 'w', encoding='utf-16').write(lua)
+
+S = []  # ini sections
+def sec(name, **kv):
+    S.append(f'[{name}]\n' + '\n'.join(f'{k}={v}' for k, v in kv.items()) + '\n')
+
+def pill(name, group, x, y, w, text, action, fill='255,255,255,140', hover='255,255,255,255', color='#HeadInk#'):
+    sec(name + 'Bg', Meter='Shape', X=x, Y=y, Shape=f'Rectangle 0,0,{w},28,14 | Fill Color {fill} | StrokeWidth 0',
+        MouseOverAction=f'[!SetOption {name}Bg Shape "Rectangle 0,0,{w},28,14 | Fill Color {hover} | StrokeWidth 0"][!UpdateMeter {name}Bg][!Redraw]',
+        MouseLeaveAction=f'[!SetOption {name}Bg Shape "Rectangle 0,0,{w},28,14 | Fill Color {fill} | StrokeWidth 0"][!UpdateMeter {name}Bg][!Redraw]',
+        LeftMouseUpAction=action, Group=group, Hidden=1)
+    sec(name, Meter='String', MeterStyle='StyTxt', X=x + w // 2, Y=y + 5, StringAlign='Center', FontWeight=800, FontSize=9,
+        FontColor=color, Text=text, Group=group)
+
+def script(label, x, y, text, group, size=14, color='#Berry#'):
+    sec(label, Meter='String', MeterStyle='StyScript', X=x, Y=y, FontSize=size, FontColor=color, Text=text, Group=group)
+
+head = """[Rainmeter]
+Update=100
+AccurateText=1
+DynamicWindowSize=1
+
+[Metadata]
+Name=Ders Defteri
+Information=Sağ üstte duran minik pembe defter. Tıkla: yaklaşan Moodle teslimleri, derslerin, notların.
+Version=2.0
+
+[Variables]
+Bob=1
+@Include=#@#Variables.inc
+Ink=90,42,62
+HeadInk=58,16,39
+Pink=247,198,217
+Pink2=229,143,177
+Berry=185,85,127
+Red=194,24,91
+Mute=160,113,134
+Line=246,220,231
+Soft=255,241,246
+Paper=255,250,252
+Desk=253,238,244
+TxtDay=gün
+TxtHour=sa
+TxtMin=dk
+TxtLeft=kaldı
+TxtLate=gecikti
+TxtLateN=gecikmiş
+TxtErr=Moodle'a ulaşılamadı, internetini kontrol et
+TxtLoad=Moodle yükleniyor…
+TxtSync=Moodle güncellendi:
+TxtNone=Yaklaşan teslim yok
+TxtNoHw=Bu ders için yaklaşan ödev yok
+TxtNoNotes=Henüz not yok. Yukarıya yaz, Enter'a bas.
+TxtMore=not daha · hepsini aç
+TxtNoSave=Not kaydedilemedi
+TxtLast=Son eşitleme:
+TxtEvents=etkinlik
+TxtOn=Açık
+TxtOff=Kapalı
+TipNear={T} ({C}) için {L} kaldı. Bugün 25 dakika ayır ve ilk adımı yaz.
+TipLate={T} ({C}) gecikti. Hemen 15 dakika ayır ya da hocana kısa bir mesaj yaz.
+Tip1=En zor dersinle başla: 25 dakika çalış, 5 dakika mola ver.
+Tip2=İspanyolca için her gün 10 yeni kelime yaz ve yüksek sesle oku.
+Tip3=Çeviri ödevinde önce metni baştan sona bir kez oku, sonra çevirmeye başla.
+Tip4=Bugün öğrendiğin üç şeyi ders notlarına tek cümleyle yaz.
+Tip5=Telefonu başka odaya koy, sadece bir sekme açık kalsın.
+Tip6=Büyük ödevi üç küçük parçaya böl ve ilkini bugün bitir.
+Status=Moodle yükleniyor…
+Idea=
+UpInfo=
+Badge=
+BadgeA=0
+PanelH=600
+FootY=570
+NewNote=
+CurC=
+CurN=
+CurDot=229,143,177
+MdN=
+NPage=
+NPrev=
+NNext=
+EditText=
+NoteEmpty=
+SetSync=
+BobTxt=Açık
+"""
+for i in range(1, 4):
+    head += f'K{i}A=0\nK{i}B=\nK{i}T=\nK{i}M=\nK{i}Col=185,85,127\nK{i}Line=246,220,231\nK{i}Fill=255,255,255\nK{i}Go=0\n'
+for i in range(1, 9):
+    head += f'C{i}C=\nC{i}N=\nC{i}Ct=\nC{i}Dot=229,143,177\nC{i}A=0\nN{i}T=\nN{i}Box=\nN{i}Col=90,42,62\nN{i}Pat=(?!)\nN{i}X=\nS{i}=\n'
+for i in range(1, 5):
+    head += f'P{i}T=\nP{i}L=\nP{i}Col=185,85,127\n'
+
+S.append(head)
+sec('MeasureCal', Measure='WebParser', URL='#MoodleURL#', RegExp='(?s)^(.*)$', StringIndex=1, UpdateRate=9000, CodePage=65001,
+    FinishAction='[!CommandMeasure MeasureScript "Refresh()"]',
+    OnConnectErrorAction='[!SetVariable Status "#TxtErr#"][!UpdateMeter *][!Redraw]')
+sec('MeasureScript', Measure='Script', ScriptFile='#@#DersDefteri.lua', UpdateDivider=600)
+sec('MeasureBob', Measure='Calc', Formula='(MeasureBob+1)%40')
+sec('MeasureInput', Measure='Plugin', Plugin='InputText', X=66, Y=552, W=316, H=24, FontFace='Nunito', FontSize=10,
+    FontColor='90,42,62', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
+    **{f'Command{n}': '[!SetVariable NewNote "$UserInput$"][!CommandMeasure MeasureScript "AddNote()"]' for n in range(1, 31)})
+sec('MeasureEdit', Measure='Plugin', Plugin='InputText', X=66, Y=322, W=300, H=24, FontFace='Nunito', FontSize=10,
+    FontColor='90,42,62', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
+    Command1='[!SetVariable EditText "$UserInput$"][!CommandMeasure MeasureScript "EditNote()"]')
+sec('MeasureUrl', Measure='Plugin', Plugin='InputText', X=20, Y=232, W=360, H=24, FontFace='Nunito', FontSize=9,
+    FontColor='90,42,62', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
+    Command1='[!WriteKeyValue Variables MoodleURL "$UserInput$" "#@#Variables.inc"][!Refresh]')
+
+# styles
+sec('StyTxt', FontFace='Nunito', FontWeight=700, FontSize=10, FontColor='#Ink#', AntiAlias=1, DynamicVariables=1, Hidden=1)
+sec('StyScript', FontFace='Cormorant Garamond', FontWeight=700, StringStyle='Italic', FontSize=14, FontColor='#Berry#', AntiAlias=1, DynamicVariables=1, Hidden=1)
+
+# ---------- mini notebook ----------
+sec('MeterMini', Meter='Image', ImageName='#@#Images\\defter.png', X=340, Y='(7+3*#Bob#*Sin([MeasureBob]*PI/20))', W=52, H=62,
+    ImageRotate='(4*#Bob#*Sin([MeasureBob]*PI/20))', AntiAlias=1, DynamicVariables=1, Group='Mini', ToolTipText='Ders Defteri',
+    LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]')
+sec('MeterBadgeBg', Meter='Shape', X=380, Y=0, Shape='Ellipse 10,10,9 | Fill Color 194,24,91,#BadgeA# | Stroke Color 255,255,255,#BadgeA# | StrokeWidth 2',
+    DynamicVariables=1, Group='Mini')
+sec('MeterBadge', Meter='String', MeterStyle='StyTxt', X=390, Y=2, StringAlign='Center', FontWeight=900, FontSize=8, FontColor='255,255,255',
+    Text='#Badge#', Group='Mini', Hidden=0)
+
+# ---------- panel frame + header ----------
+scallops = ' '.join([])
+shp = {'Shape': 'Rectangle 1.5,1.5,397,(#PanelH#-3),20 | Fill Color #Paper# | Stroke Color #Pink# | StrokeWidth 3',
+       'Shape2': 'Rectangle 1.5,1.5,397,58,19 | Fill Color #Pink# | StrokeWidth 0',
+       'Shape3': 'Rectangle 1.5,30,397,30 | Fill Color #Pink# | StrokeWidth 0'}
+for n in range(29):
+    shp[f'Shape{n+4}'] = f'Ellipse {7+n*14},60,7,6 | Fill Color #Pink# | StrokeWidth 0'
+sec('MeterBg', Meter='Shape', X=0, Y=0, DynamicVariables=1, Group='Panel', Hidden=1, **shp)
+sec('MeterBow', Meter='Image', ImageName='#@#Images\\kurdele.png', X=14, Y=20, W=30, H=20, AntiAlias=1, Group='Panel', Hidden=1)
+script('MeterTitle', 50, 12, 'Defterim', 'Panel', size=19, color='#HeadInk#')
+pill('BtnIdea', 'Panel', 176, 16, 72, 'Fikir ver', '[!CommandMeasure MeasureScript "Show(\'home\')"][!CommandMeasure MeasureScript "NextTip()"]')
+pill('BtnSet', 'Panel', 254, 16, 66, 'Ayarlar', '[!CommandMeasure MeasureScript "Show(\'settings\')"]')
+pill('BtnClose', 'Panel', 326, 16, 62, 'Küçült', '[!CommandMeasure MeasureScript "Show(\'mini\')"]')
+
+# ---------- HOME ----------
+sec('MeterIdeaBg', Meter='Shape', X=14, Y=76, Shape='Rectangle 0,0,372,56,14 | Fill Color #Soft# | StrokeWidth 0', DynamicVariables=1, Group='Home', Hidden=1)
+sec('MeterIdea', Meter='String', MeterStyle='StyTxt', X=26, Y=84, W=348, H=42, ClipString=2, FontSize=9, Text='#Idea#', Group='Home')
+script('MeterLblUp', 16, 140, 'Yaklaşan', 'Home', size=15)
+sec('MeterUpInfo', Meter='String', MeterStyle='StyTxt', X=110, Y=148, FontSize=8, FontWeight=800, FontColor='#Red#', Text='#UpInfo#', Group='Home')
+for nm, x, d, t in [('MeterPrev', 342, -1, '‹'), ('MeterNext', 370, 1, '›')]:
+    sec(nm, Meter='String', MeterStyle='StyTxt', X=x, Y=139, W=20, StringAlign='Left', FontSize=15, FontWeight=900, FontColor='#Berry#', Text=t,
+        SolidColor='0,0,0,1', LeftMouseUpAction=f'[!CommandMeasure MeasureScript "Shift({d})"]', Group='Home')
+for i in range(1, 4):
+    x = 14 + (i - 1) * 127
+    y = 172
+    sec(f'MeterK{i}Bg', Meter='Shape', X=x, Y=y,
+        Shape=f'Rectangle 0.5,0.5,117,103,16 | Fill Color #K{i}Fill#,#K{i}A# | Stroke Color #K{i}Line#,#K{i}A# | StrokeWidth 1.5',
+        DynamicVariables=1, Group='Home', Hidden=1, LeftMouseUpAction=f'[!CommandMeasure MeasureScript "OpenCard({i})"]')
+    sec(f'MeterK{i}Big', Meter='String', MeterStyle='StyTxt', X=x + 12, Y=y + 8, FontWeight=900, FontSize=19, FontColor=f'#K{i}Col#',
+        InlineSetting='Size | 10', InlinePattern='[^0-9]+$', Text=f'#K{i}B#', Group='Home')
+    sec(f'MeterK{i}T', Meter='String', MeterStyle='StyTxt', X=x + 12, Y=y + 42, W=96 if i > 1 else 96, H=34, ClipString=2, FontWeight=800, FontSize=9,
+        Text=f'#K{i}T#', Group='Home')
+    sec(f'MeterK{i}M', Meter='String', MeterStyle='StyTxt', X=x + 12, Y=y + 82, W=96, H=14, ClipString=1, FontSize=8, FontColor='#Mute#',
+        Text=f'#K{i}M#', Group='Home')
+script('MeterLblCourses', 16, 290, 'Derslerim', 'Home', size=15)
+sec('MeterListTop', Meter='Shape', X=14, Y=328, Shape='Line 0,0,372,0 | StrokeWidth 1 | Stroke Color #Line#', DynamicVariables=1, Group='Home', Hidden=1)
+for i in range(1, 9):
+    y = 330 + (i - 1) * 38
+    g = f'Home | Row{i}'
+    act = f'[!CommandMeasure MeasureScript "Open({i})"]'
+    base_shape = f'Rectangle 0,0,372,37 | Fill Color 255,241,246,{{a}} | StrokeWidth 0'
+    sec(f'MeterC{i}Bg', Meter='Shape', X=14, Y=y, Shape=base_shape.format(a=1), Shape2='Line 0,37.5,372,37.5 | StrokeWidth 1 | Stroke Color #Line#',
+        MouseOverAction=f'[!SetOption MeterC{i}Bg Shape "{base_shape.format(a=255)}"][!UpdateMeter MeterC{i}Bg][!Redraw]',
+        MouseLeaveAction=f'[!SetOption MeterC{i}Bg Shape "{base_shape.format(a=1)}"][!UpdateMeter MeterC{i}Bg][!Redraw]',
+        LeftMouseUpAction=act, DynamicVariables=1, Group=g, Hidden=1)
+    sec(f'MeterC{i}Dot', Meter='Shape', X=20, Y=y + 14, Shape=f'Ellipse 5,5,5 | Fill Color #C{i}Dot#,#C{i}A# | StrokeWidth 0', DynamicVariables=1, Group=g, Hidden=1)
+    sec(f'MeterC{i}Code', Meter='String', MeterStyle='StyTxt', X=36, Y=y + 11, FontWeight=800, FontSize=9, FontColor='#Berry#', Text=f'#C{i}C#', Group=g)
+    sec(f'MeterC{i}Name', Meter='String', MeterStyle='StyTxt', X=124, Y=y + 10, W=226, H=18, ClipString=1, FontSize=10, Text=f'#C{i}N#', Group=g)
+    sec(f'MeterC{i}Ct', Meter='String', MeterStyle='StyTxt', X=380, Y=y + 11, StringAlign='Right', FontSize=9, FontColor='#Mute#', Text=f'#C{i}Ct#', Group=g)
+sec('MeterStatus', Meter='String', MeterStyle='StyTxt', X=18, Y='#FootY#', FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Home')
+sec('MeterSync', Meter='String', MeterStyle='StyTxt', X=382, Y='(#FootY#-2)', StringAlign='Right', FontSize=9, FontWeight=800, FontColor='#Berry#',
+    Text='Yenile', SolidColor='0,0,0,1',
+    LeftMouseUpAction='[!SetVariable Status "#TxtLoad#"][!UpdateMeter *][!Redraw][!CommandMeasure MeasureCal "Update"]', Group='Home')
+
+# ---------- COURSE (lined paper) ----------
+paper = {'Shape': 'Rectangle 3,64,394,566 | Fill Color 255,255,255 | StrokeWidth 0'}
+k = 2
+for y in range(96, 630, 28):
+    paper[f'Shape{k}'] = f'Line 3,{y},397,{y} | StrokeWidth 1 | Stroke Color 251,227,236'; k += 1
+paper[f'Shape{k}'] = 'Line 38,64,38,630 | StrokeWidth 1 | Stroke Color 243,166,195'; k += 1
+for y in range(96, 620, 56):
+    paper[f'Shape{k}'] = f'Ellipse 18,{y},6,6 | Fill Color #Desk# | Stroke Color 242,195,213 | StrokeWidth 1'; k += 1
+sec('MeterPaper', Meter='Shape', X=0, Y=0, DynamicVariables=1, Group='Course', Hidden=1, **paper)
+sec('MeterBack', Meter='String', MeterStyle='StyTxt', X=48, Y=72, FontSize=9, FontWeight=800, FontColor='#Berry#', Text='‹ Geri',
+    SolidColor='0,0,0,1', LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]', Group='Course')
+sec('MeterCurCode', Meter='String', MeterStyle='StyTxt', X=58, Y=100, FontSize=8, FontWeight=800, FontColor='#Berry#', Text='#CurC#', Group='Course')
+sec('MeterCurCodeBg', Meter='Shape', X=48, Y=97, Shape='Rectangle 0,0,([MeterCurCode:W]+20),19,9.5 | Fill Color #Soft# | Stroke Color #Line# | StrokeWidth 1',
+    DynamicVariables=1, Group='Course', Hidden=1)
+# draw code text again on top of its pill
+sec('MeterCurCode2', Meter='String', MeterStyle='StyTxt', X=58, Y=100, FontSize=8, FontWeight=800, FontColor='#Berry#', Text='#CurC#', Group='Course')
+script('MeterCurName', 48, 118, '#CurN#', 'Course', size=19)
+script('MeterLblMd', 48, 152, '♡ Moodle ödevleri', 'Course', size=14)
+sec('MeterMdN', Meter='String', MeterStyle='StyTxt', X=380, Y=160, StringAlign='Right', FontSize=8, FontColor='#Mute#', Text='#MdN#', Group='Course')
+for i in range(1, 5):
+    y = 184 + (i - 1) * 28
+    sec(f'MeterP{i}T', Meter='String', MeterStyle='StyTxt', X=48, Y=y, W=220, H=18, ClipString=1, FontSize=9.5, Text=f'#P{i}T#', Group='Course')
+    sec(f'MeterP{i}L', Meter='String', MeterStyle='StyTxt', X=384, Y=y, StringAlign='Right', FontSize=9, FontWeight=800, FontColor=f'#P{i}Col#',
+        Text=f'#P{i}L#', Group='Course')
+script('MeterLblNotes', 48, 292, '♡ Notlarım', 'Course', size=14)
+for i in range(1, 9):
+    y = 322 + (i - 1) * 28
+    sec(f'MeterN{i}Box', Meter='String', MeterStyle='StyTxt', X=46, Y=y - 1, W=20, FontFace='Segoe UI Symbol', FontWeight=400, FontSize=11, FontColor='#Pink2#',
+        Text=f'#N{i}Box#', SolidColor='0,0,0,1', ToolTipText='Bitti', LeftMouseUpAction=f'[!CommandMeasure MeasureScript "ToggleNote({i})"]', Group='Course')
+    sec(f'MeterN{i}T', Meter='String', MeterStyle='StyTxt', X=68, Y=y + 1, W=292, H=20, ClipString=1, FontSize=10, FontColor=f'#N{i}Col#',
+        Text=f'#N{i}T#', InlineSetting='Strikethrough', InlinePattern=f'#N{i}Pat#', SolidColor='0,0,0,1', ToolTipText='Düzenle',
+        LeftMouseUpAction=f'[!CommandMeasure MeasureScript "StartEdit({i})"]', Group='Course')
+    sec(f'MeterN{i}X', Meter='String', MeterStyle='StyTxt', X=384, Y=y, StringAlign='Right', FontSize=10, FontColor='#Mute#', Text=f'#N{i}X#',
+        SolidColor='0,0,0,1', ToolTipText='Sil', LeftMouseUpAction=f'[!CommandMeasure MeasureScript "DeleteNote({i})"]', Group='Course')
+sec('MeterNoteEmpty', Meter='String', MeterStyle='StyTxt', X=48, Y=326, FontSize=9, FontColor='#Mute#', Text='#NoteEmpty#', Group='Course')
+sec('MeterAddBg', Meter='Shape', X=44, Y=550, Shape='Rectangle 0,0,344,28,14 | Fill Color #Soft# | Stroke Color #Pink# | StrokeWidth 1.5',
+    DynamicVariables=1, Group='Course', Hidden=1, LeftMouseUpAction='[!CommandMeasure MeasureInput "ExecuteBatch 1-30"]')
+sec('MeterAdd', Meter='String', MeterStyle='StyTxt', X=58, Y=555, FontSize=10, FontColor='#Berry#', Text='✎  Yazmak için dokun…', Group='Course')
+sec('MeterNHint', Meter='String', MeterStyle='StyTxt', X=48, Y=594, FontSize=8, FontColor='#Mute#',
+    Text='Enter: yeni satır   ·   Esc: bitir   ·   yazıya dokun: düzenle', Group='Course')
+sec('MeterNPrev', Meter='String', MeterStyle='StyTxt', X=330, Y=590, StringAlign='Right', FontSize=12, FontWeight=900, FontColor='#Berry#', Text='#NPrev#',
+    SolidColor='0,0,0,1', LeftMouseUpAction='[!CommandMeasure MeasureScript "NotePage(-1)"]', Group='Course')
+sec('MeterNPage', Meter='String', MeterStyle='StyTxt', X=356, Y=594, StringAlign='Center', FontSize=8, FontColor='#Mute#', Text='#NPage#', Group='Course')
+sec('MeterNNext', Meter='String', MeterStyle='StyTxt', X=382, Y=590, FontSize=12, FontWeight=900, FontColor='#Berry#', Text='#NNext#',
+    SolidColor='0,0,0,1', LeftMouseUpAction='[!CommandMeasure MeasureScript "NotePage(1)"]', Group='Course')
+
+# ---------- SETTINGS ----------
+sec('MeterSBack', Meter='String', MeterStyle='StyTxt', X=20, Y=72, FontSize=9, FontWeight=800, FontColor='#Berry#', Text='‹ Deftere dön',
+    SolidColor='0,0,0,1', LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]', Group='Settings')
+script('MeterSL1', 20, 98, 'Moodle bağlantısı', 'Settings', size=15)
+sec('MeterSInfo', Meter='String', MeterStyle='StyTxt', X=20, Y=126, W=360, H=34, ClipString=2, FontSize=8.5, FontColor='#Mute#',
+    Text="Şifreni değil, Moodle'ın verdiği kişisel takvim bağlantısını kullanır. Bu bağlantıyı kimseyle paylaşma.", Group='Settings')
+sec('MeterSSync', Meter='String', MeterStyle='StyTxt', X=20, Y=164, W=360, ClipString=1, FontSize=9, FontWeight=800, Text='#SetSync#', Group='Settings')
+pill('BtnSyncNow', 'Settings', 20, 192, 120, 'Şimdi eşitle',
+     '[!SetVariable Status "#TxtLoad#"][!SetVariable SetSync "#TxtLoad#"][!UpdateMeter *][!Redraw][!CommandMeasure MeasureCal "Update"]',
+     fill='229,143,177,255', hover='185,85,127,255', color='255,255,255')
+pill('BtnUrl', 'Settings', 148, 192, 150, 'Bağlantıyı değiştir', '[!CommandMeasure MeasureUrl "ExecuteBatch 1"]',
+     fill='255,241,246,255', hover='247,198,217,255', color='#Berry#')
+sec('MeterSHint', Meter='String', MeterStyle='StyTxt', X=20, Y=262, W=360, H=30, ClipString=2, FontSize=8.5, FontColor='#Mute#',
+    Text="Defter Moodle'ı her 15 dakikada bir kendiliğinden yeniler. Yeni bağlantıyı Moodle → Takvim → Takvimi dışa aktar'dan alırsın.", Group='Settings')
+script('MeterSL2', 20, 300, 'Moodle dersleri', 'Settings', size=15)
+for i in range(1, 9):
+    sec(f'MeterS{i}', Meter='String', MeterStyle='StyTxt', X=20, Y=328 + (i - 1) * 20, W=360, ClipString=1, FontSize=8.5, Text=f'#S{i}#', Group='Settings')
+script('MeterSL3', 20, 492, 'Görünüm', 'Settings', size=15)
+sec('MeterSBobL', Meter='String', MeterStyle='StyTxt', X=20, Y=526, FontSize=9.5, Text='Kenarda sallanma', Group='Settings')
+pill('BtnBob', 'Settings', 150, 520, 70, '#BobTxt#', '[!CommandMeasure MeasureScript "ToggleBob()"]',
+     fill='255,241,246,255', hover='247,198,217,255', color='#Berry#')
+sec('MeterSStatus', Meter='String', MeterStyle='StyTxt', X=20, Y=566, W=360, ClipString=1, FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Settings')
+
+ini = '\n'.join(S).replace('\n', '\r\n')
+open(f'{base}/DersDefteri.ini', 'w', encoding='utf-16').write(ini)
+
+# ---------- package ----------
+rmskin_ini = ('[rmskin]\r\nName=Ders Defteri\r\nAuthor=Ders Defteri\r\nVersion=2.0\r\nMinimumRainmeter=4.5.0\r\n'
+              'LoadType=Skin\r\nLoad=DersDefteri\\DersDefteri.ini\r\nVariableFiles=DersDefteri\\@Resources\\Variables.inc\r\n')
+buf = io.BytesIO()
+with zipfile.ZipFile(buf, 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('RMSKIN.ini', rmskin_ini.encode('utf-16'))
+    for root, _, files in os.walk(base):
+        for f in files:
+            p = os.path.join(root, f)
+            z.write(p, 'Skins/' + os.path.relpath(p, out).replace(os.sep, '/'))
+data = buf.getvalue()
+dest = '/mnt/project-files/ders-defteri/rainmeter'
+open(f'{dest}/DersDefteri.rmskin', 'wb').write(data + struct.pack('<q', len(data)) + b'\x00RMSKIN\x00')
+zb = io.BytesIO()
+with zipfile.ZipFile(zb, 'w', zipfile.ZIP_DEFLATED) as z:
+    for root, _, files in os.walk(base):
+        for f in files:
+            p = os.path.join(root, f)
+            z.write(p, os.path.relpath(p, out).replace(os.sep, '/'))
+open(f'{dest}/DersDefteri.zip', 'wb').write(zb.getvalue())
+print('ok', len(data), len(S))

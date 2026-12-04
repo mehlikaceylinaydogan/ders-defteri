@@ -10,6 +10,7 @@ local tipIdx = 0
 local lastSync = nil
 local loadStart = os.time()
 local tries = 0
+local err = nil
 local notes = {}
 local npage = 0
 local editing = nil
@@ -30,10 +31,33 @@ local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
 function Initialize()
   offset = os.time() - os.time(os.date('!*t'))
   for _, c in ipairs(order) do courses[#courses + 1] = c end
-  if V('MoodleURL') == '' then
+  local url = V('MoodleURL')
+  if url == '' then
     SKIN:Bang('!DisableMeasure', 'MeasureCal')
     set('Status', V('TxtNoUrl'))
+    return
   end
+  -- a link copied from a web page can carry &amp; instead of &
+  if url:find('&amp;', 1, true) then
+    url = url:gsub('&amp;', '&')
+    SKIN:Bang('!SetOption', 'MeasureCal', 'URL', url)
+    SKIN:Bang('!WriteKeyValue', 'Variables', 'MoodleURL', url, V('@') .. 'Variables.inc')
+  end
+  if not url:find('export_execute.php', 1, true) then
+    Fail('notexport')
+  end
+end
+
+function Fail(kind)
+  local msg = {
+    notexport = V('TxtBadLink'),
+    html = V('TxtOldLink'),
+    conn = V('TxtErr'),
+    slow = V('TxtNoAnswer'),
+  }
+  err = kind
+  set('Status', msg[kind] or V('TxtErr'))
+  Draw()
 end
 
 local function field(b, key)
@@ -69,10 +93,16 @@ local SUFFIX = {' closes$', ' is due$', ' due$'}
 function Refresh()
   local raw = SKIN:GetMeasure('MeasureCal'):GetStringValue() or ''
   if not raw:find('BEGIN:VCALENDAR', 1, true) then
-    set('Status', V('TxtErr'))
-    Draw()
+    if raw:lower():find('<html', 1, true) or raw:lower():find('<!doctype', 1, true) then
+      Fail('html')
+    elseif raw == '' then
+      Fail('conn')
+    else
+      Fail('html')
+    end
     return
   end
+  err = nil
   raw = raw:gsub('\r?\n[ \t]', '')
   raw = '\n' .. raw
   events = {}
@@ -192,6 +222,7 @@ end
 -- ---------- idea line ----------
 local function idea(now)
   if V('MoodleURL') == '' then return V('TxtNoUrl') end
+  if err then return V('Status') end
   local up = upcoming(now)
   local list = {}
   for _, e in ipairs(up) do
@@ -326,7 +357,7 @@ function Draw()
   local up = upcoming(now)
   local badge = 0
   for _, e in ipairs(up) do if e.t < now + 3 * 86400 then badge = badge + 1 end end
-  if not lastSync and V('MoodleURL') ~= '' then
+  if not lastSync and not err and V('MoodleURL') ~= '' then
     set('Badge', '\226\128\166')
     set('BadgeA', '255')
   else
@@ -445,11 +476,15 @@ function Update()
     SKIN:Bang('!Move', tostring(x + w - 410), tostring(y + 8))
     Show('mini')
   end
-  if not lastSync and V('MoodleURL') ~= '' and os.time() - loadStart > 40 and tries < 5 then
-    tries = tries + 1
-    loadStart = os.time()
-    set('Status', V('TxtSlow'))
-    SKIN:Bang('!CommandMeasure', 'MeasureCal', 'Update')
+  if not lastSync and V('MoodleURL') ~= '' and err ~= 'notexport' and os.time() - loadStart > 40 then
+    if tries < 3 then
+      tries = tries + 1
+      loadStart = os.time()
+      if not err then set('Status', V('TxtSlow')) end
+      SKIN:Bang('!CommandMeasure', 'MeasureCal', 'Update')
+    elseif not err then
+      Fail('slow')
+    end
   end
   Draw()
   return 0
@@ -458,6 +493,7 @@ end
 function SyncNow()
   loadStart = os.time()
   tries = 0
+  if err ~= 'notexport' then err = nil end
   set('Status', V('TxtLoad'))
   SKIN:Bang('!CommandMeasure', 'MeasureCal', 'Update')
   Draw()

@@ -69,7 +69,10 @@ TxtMin=dk
 TxtLeft=kaldı
 TxtLate=gecikti
 TxtLateN=gecikmiş
-TxtErr=Moodle'a ulaşılamadı, internetini kontrol et
+TxtErr=Moodle'a ulaşılamadı. İnternetini kontrol et, sonra Yenile'ye bas.
+TxtBadLink=Bu bağlantı Moodle takvim bağlantısı değil. Ayarlar'dan export_execute.php içeren bağlantıyı yapıştır.
+TxtOldLink=Moodle takvim yerine giriş sayfası döndü: bağlantı eski ya da eksik. Moodle'dan yeni takvim bağlantısı al.
+TxtNoAnswer=Moodle cevap vermiyor. Biraz sonra Yenile'ye bas.
 TxtLoad=Moodle yükleniyor… (ilk seferde 1 dakika sürebilir)\nTxtSlow=Moodle yavaş yanıt veriyor, tekrar deniyorum…
 TxtSync=Moodle güncellendi:
 TxtNone=Yaklaşan teslim yok
@@ -119,8 +122,8 @@ for i in range(1, 5):
 S.append(head)
 sec('MeasureCal', Measure='WebParser', URL='#MoodleURL#', RegExp='(?s)^(.*)$', StringIndex=1, UpdateRate=9000, CodePage=65001,
     FinishAction='[!CommandMeasure MeasureScript "Refresh()"]',
-    OnConnectErrorAction='[!SetVariable Status "#TxtErr#"][!UpdateMeter *][!Redraw]',
-    OnDownloadErrorAction='[!SetVariable Status "#TxtErr#"][!UpdateMeter *][!Redraw]',
+    OnConnectErrorAction='[!CommandMeasure MeasureScript "Fail(\'conn\')"]',
+    OnDownloadErrorAction='[!CommandMeasure MeasureScript "Fail(\'conn\')"]',
     OnRegExpErrorAction='[!CommandMeasure MeasureScript "Refresh()"]')
 sec('MeasureScript', Measure='Script', ScriptFile='#@#DersDefteri.lua', UpdateDivider=100)
 sec('MeasureBob', Measure='Calc', Formula='(MeasureBob+1)%40')

@@ -1,6 +1,6 @@
 # Ders Defteri 🎀
 
-### ⬇️ [Tek tıkla indir: DersDefteri.rmskin](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest/download/DersDefteri.rmskin)
+### ⬇️ [Tek tıkla indir: DersDefteri.rmskin](https://github.com/mehlikaceylinaydogan/ders-defteri/raw/main/DersDefteri.rmskin)
 
 **Kurulum (2 adım):**
 1. Önce ücretsiz [Rainmeter](https://www.rainmeter.net/)'ı kur.

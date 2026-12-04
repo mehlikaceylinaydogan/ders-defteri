@@ -23,10 +23,41 @@ local names = {
   ['TR 407.01'] = 'Translation of Prose Fiction',
 }
 local order = {'SPA 201.01','ENGL105.02','PE 151.06','TR 203.03','TR 215.01','TR 407.01'}
-local DOTS = {'229,143,177','185,85,127','244,167,195','211,107,152','201,127,163','235,159,191','194,24,91','242,184,207'}
 
 local function V(name) return SKIN:GetVariable(name) or '' end
 local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
+local function dot(i) return V('Dot' .. (((i - 1) % 8) + 1)) end
+
+-- ---------- finished homework: kept in Rainmeter's settings folder ----------
+local doneSet = {}
+local cards = {}
+local prow = {}
+local function donePath() return V('SETTINGSPATH') .. 'DersDefteri-yapildi.txt' end
+local function hwKey(e) return e.code .. '|' .. e.t .. '|' .. e.title end
+local function isDone(e) return doneSet[hwKey(e)] ~= nil end
+local function loadDone()
+  local f = io.open(donePath(), 'r')
+  if not f then return end
+  for line in f:lines() do
+    line = line:gsub('^\239\187\191', ''):gsub('\r$', '')
+    local t = tonumber(line:match('^[^|]*|(%d+)|'))
+    if t then doneSet[line] = t end
+  end
+  f:close()
+end
+local function saveDone()
+  local f = io.open(donePath(), 'w')
+  if not f then set('Status', V('TxtNoSave')); return end
+  f:write('\239\187\191')
+  local old = os.time() - 120 * 86400
+  for k, t in pairs(doneSet) do if t > old then f:write(k .. '\n') end end
+  f:close()
+end
+local function markDone(e, on)
+  if not e then return end
+  if on then doneSet[hwKey(e)] = e.t else doneSet[hwKey(e)] = nil end
+  saveDone()
+end
 
 -- ---------- own courses: kept in Rainmeter's settings folder, survive reinstalls ----------
 local custom = {}
@@ -67,7 +98,18 @@ end
 
 function Initialize()
   offset = os.time() - os.time(os.date('!*t'))
+  -- after a reinstall the skin comes back pink: put the saved colour back
+  local f = io.open(themePath(), 'r')
+  if f then
+    local want = (f:read('*l') or ''):gsub('^\239\187\191', ''):gsub('%s', '')
+    f:close()
+    if PALETTES[want] and want ~= V('Theme') and writeTheme(want) then
+      SKIN:Bang('!Refresh')
+      return
+    end
+  end
   loadCourses()
+  loadDone()
   for _, c in ipairs(order) do if not hidden[c] then courses[#courses + 1] = c end end
   for _, x in ipairs(custom) do
     if not hidden[x.code] and not hasCourse(x.code) then courses[#courses + 1] = x.code end
@@ -199,7 +241,7 @@ end
 local function upcoming(now)
   local up = {}
   for _, e in ipairs(events) do
-    if e.t > now - 86400 then up[#up + 1] = e end
+    if e.t > now - 86400 and not isDone(e) then up[#up + 1] = e end
   end
   return up
 end
@@ -308,10 +350,14 @@ local function drawHome(now)
       set('K' .. i .. 'Line', hot and V('Red') or V('Line'))
       set('K' .. i .. 'Fill', hot and V('Soft') or '255,255,255')
       set('K' .. i .. 'Go', tostring(courseIndex(e.code) or 0))
+      set('K' .. i .. 'Tk', '\226\156\147')
+      cards[i] = e
     else
       set('K' .. i .. 'A', '0')
       set('K' .. i .. 'B', ''); set('K' .. i .. 'T', (i == 1 and #up == 0) and V('TxtNone') or ''); set('K' .. i .. 'M', '')
       set('K' .. i .. 'Go', '0')
+      set('K' .. i .. 'Tk', '')
+      cards[i] = nil
     end
   end
   for i = 1, 8 do
@@ -322,7 +368,7 @@ local function drawHome(now)
       set('C' .. i .. 'C', c)
       set('C' .. i .. 'N', names[c] or '')
       set('C' .. i .. 'Ct', n > 0 and tostring(n) or '')
-      set('C' .. i .. 'Dot', DOTS[i])
+      set('C' .. i .. 'Dot', dot(i))
       set('C' .. i .. 'A', '255')
     else
       set('C' .. i .. 'C', ''); set('C' .. i .. 'N', ''); set('C' .. i .. 'Ct', ''); set('C' .. i .. 'A', '0')
@@ -339,7 +385,7 @@ local function drawCourse(now)
   local c = courses[cur] or ''
   set('CurC', c)
   set('CurN', names[c] or '')
-  set('CurDot', DOTS[cur] or DOTS[1])
+  set('CurDot', dot(cur))
   local mine = {}
   for _, e in ipairs(events) do
     if e.code == c and e.t > now - 86400 then mine[#mine + 1] = e end
@@ -349,11 +395,20 @@ local function drawCourse(now)
     local e = mine[i]
     if e then
       local d = e.t - now
+      local dn = isDone(e)
+      prow[i] = e
       set('P' .. i .. 'T', e.title)
-      set('P' .. i .. 'L', left(d))
-      set('P' .. i .. 'Col', d < 86400 and V('Red') or V('Berry'))
+      set('P' .. i .. 'Box', dn and '\226\153\165' or '\226\153\161')
+      set('P' .. i .. 'Pat', dn and '.+' or '(?!)')
+      set('P' .. i .. 'TCol', dn and V('Mute') or V('Ink'))
+      set('P' .. i .. 'L', dn and V('TxtDone') or left(d))
+      set('P' .. i .. 'Col', dn and V('Mute') or (d < 86400 and V('Red') or V('Berry')))
     else
+      prow[i] = nil
       set('P' .. i .. 'T', (i == 1) and V('TxtNoHw') or '')
+      set('P' .. i .. 'Box', '')
+      set('P' .. i .. 'Pat', '(?!)')
+      set('P' .. i .. 'TCol', V('Ink'))
       set('P' .. i .. 'L', '')
     end
   end
@@ -392,7 +447,8 @@ local function drawSettings(now)
     set('S' .. i .. 'X', c and '\195\151' or '')
   end
   set('BobTxt', (tonumber(V('Bob')) or 1) > 0 and V('TxtOn') or V('TxtOff'))
-  set('PanelH', '600')
+  for i, t in ipairs(THEMES) do set('Sw' .. i .. 'A', t == V('Theme') and '255' or '0') end
+  set('PanelH', '640')
 end
 
 function Draw()
@@ -567,4 +623,40 @@ function RemoveCourse(i)
   hidden[c] = true
   saveCourses()
   Draw()
+end
+
+function DoneCard(i)
+  local e = cards[i]
+  if not e then return end
+  markDone(e, true)
+  set('Status', V('TxtDoneInfo'))
+  Draw()
+end
+
+function ToggleHw(i)
+  local e = prow[i]
+  if not e then return end
+  markDone(e, not isDone(e))
+  Draw()
+end
+
+-- ---------- colour themes ----------
+function themePath() return V('SETTINGSPATH') .. 'DersDefteri-tema.txt' end
+function writeTheme(name)
+  local p = PALETTES[name]
+  if not p then return false end
+  local f = io.open(V('@') .. 'Tema.inc', 'w')
+  if not f then return false end
+  f:write('[Variables]\nTheme=' .. name .. '\nImgSfx=' .. (name == 'pembe' and '' or ('-' .. name)) .. '\n')
+  for _, k in ipairs(PALETTE_KEYS) do f:write(k .. '=' .. p[k] .. '\n') end
+  f:close()
+  return true
+end
+
+function SetTheme(i)
+  local name = THEMES[i]
+  if not name or name == V('Theme') then return end
+  local f = io.open(themePath(), 'w')
+  if f then f:write(name .. '\n'); f:close() end
+  if writeTheme(name) then SKIN:Bang('!Refresh') end
 end

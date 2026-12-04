@@ -10,6 +10,10 @@
 
 Moodle'da yaklaşan ödevi olmayan dersler listede görünmeyebilir. Onları **Ayarlar → + Ders ekle** ile kendin ekleyebilirsin (örnek: `MATH 101 - Calculus`). Bir dersi kaldırmak için yanındaki **×** işaretine dokun. Eklediğin dersler ve notların defteri yeniden kursan da silinmez.
 
+**Ödevi yaptın mı?** Yaklaşan kartlarındaki küçük **✓** yuvarlağına dokun, ödev listeden kalkar. Geri almak için dersin sayfasındaki ödevin yanındaki **♥** işaretine dokunman yeterli.
+
+**Renk:** Ayarlar → Renk kısmından pembe, mavi, yeşil, sarı ya da lila seçebilirsin. Seçtiğin renk yeniden kurulumda da kalır.
+
 Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
 
 ## İçindekiler
@@ -17,7 +21,7 @@ Masaüstünün sağ üstünde duran, minik pembe bir ders defteri. Moodle takvim
 - `rainmeter/DersDefteri/`: Rainmeter skin'i (Windows masaüstü widget'ı)
   - Yaklaşan teslimler için geri sayım kartları, ders listesi, Fikir ver düğmesi
   - Her derse özel beyaz, çizgili not sayfası (yaz, Enter, işaretle, sil)
-  - Ayarlar: Moodle eşitleme, bağlantıyı değiştirme, ders ekleme/kaldırma, sallanmayı aç/kapa
+  - Ayarlar: Moodle eşitleme, bağlantıyı değiştirme, ders ekleme/kaldırma, sallanmayı aç/kapa, renk seçimi
 - `tools/`: skin'i üreten betik (`build2.py`) ve Lua kodu
 - `claude-artifact/`: defterin ilk Claude sürümü (HTML)
 

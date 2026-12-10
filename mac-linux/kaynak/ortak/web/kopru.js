@@ -58,6 +58,13 @@
     if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; }
   }, true);
 
+  // Mac'in otomatik duzeltmesi Enter'i yutmasin (Turkce kelimelerde oneri cikinca Enter oneriyi kabul ediyordu)
+  const yazimKapat = () => document.querySelectorAll('input,textarea').forEach(el => {
+    if (el.dataset.yk) return; el.dataset.yk = 1;
+    el.setAttribute('spellcheck', 'false'); el.setAttribute('autocorrect', 'off'); el.setAttribute('autocapitalize', 'off'); el.setAttribute('autocomplete', 'off');
+  });
+  document.addEventListener('DOMContentLoaded', () => { yazimKapat(); new MutationObserver(yazimKapat).observe(document.body, { childList: true, subtree: true }); });
+
   if (!U.eskiArayuz) return;
 
   /* ---------- Claude "desktop" arayuzu taklidi (Takvim / Ders Defteri) ---------- */

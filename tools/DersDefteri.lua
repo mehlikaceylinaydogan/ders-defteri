@@ -34,7 +34,36 @@ local cards = {}
 local prow = {}
 local function donePath() return V('SETTINGSPATH') .. 'DersDefteri-yapildi.txt' end
 local function hwKey(e) return e.code .. '|' .. e.t .. '|' .. e.title end
-local function isDone(e) return doneSet[hwKey(e)] ~= nil end
+-- ---------- handed-in homework, read from Moodle's own timeline (optional key) ----------
+-- The calendar link has no "submitted" flag. With the user's Moodle mobile key we also
+-- read the dashboard timeline: a due event that has left it has been handed in.
+local act = nil        -- ids on the timeline right now (nil = not read yet / no key)
+local actFrom, actTo = 0, 0
+local actSeen = {}     -- ids that were on the timeline before: id -> due time
+local keyErr = nil
+local function actPath() return V('SETTINGSPATH') .. 'DersDefteri-moodle.txt' end
+local function loadSeen()
+  local f = io.open(actPath(), 'r')
+  if not f then return end
+  for line in f:lines() do
+    local id, t = line:match('(%d+)|(%d+)')
+    if id then actSeen[id] = tonumber(t) end
+  end
+  f:close()
+end
+local function saveSeen()
+  local f = io.open(actPath(), 'w')
+  if not f then return end
+  local old = os.time() - 120 * 86400
+  for id, t in pairs(actSeen) do if t > old then f:write(id .. '|' .. t .. '\n') end end
+  f:close()
+end
+local function isSent(e)
+  if not act or not e.id or act[e.id] then return false end
+  if not (actSeen[e.id] or e.act) then return false end
+  return e.t >= actFrom and e.t <= actTo
+end
+local function isDone(e) return doneSet[hwKey(e)] ~= nil or isSent(e) end
 local function loadDone()
   local f = io.open(donePath(), 'r')
   if not f then return end
@@ -130,7 +159,60 @@ function Initialize()
   end
   if not url:find('export_execute.php', 1, true) then
     Fail('notexport')
+    return
   end
+  loadSeen()
+  ActStart()
+end
+
+-- base address of the Moodle site, taken from the calendar link
+local function siteBase()
+  return V('MoodleURL'):match('^(https?://.-)/calendar/export_execute%.php')
+end
+
+function ActStart()
+  local key = V('MoodleKey'):gsub('%s', '')
+  local site = siteBase()
+  if key == '' or not site then
+    SKIN:Bang('!DisableMeasure', 'MeasureAct')
+    return
+  end
+  local from = os.time() - 7 * 86400
+  SKIN:Bang('!SetOption', 'MeasureAct', 'URL', site .. '/webservice/rest/server.php?moodlewsrestformat=json'
+    .. '&wsfunction=core_calendar_get_action_events_by_timesort&limitnum=50&timesortfrom=' .. from .. '&wstoken=' .. key)
+  SKIN:Bang('!EnableMeasure', 'MeasureAct')
+  SKIN:Bang('!CommandMeasure', 'MeasureAct', 'Update')
+end
+
+function ActRefresh()
+  local raw = SKIN:GetMeasure('MeasureAct'):GetStringValue() or ''
+  if raw:find('"exception"', 1, true) or raw:find('"errorcode"', 1, true) then
+    keyErr = 'bad'; act = nil
+    Draw()
+    return
+  end
+  if not raw:find('"events"', 1, true) then return end
+  local ids, n, last = {}, 0, 0
+  -- every "id" in the answer counts as still open (course ids too: an extra id only means
+  -- something stays visible, never that open homework disappears)
+  for id in raw:gmatch('"id":(%d+)') do ids[id] = true end
+  for t in raw:gmatch('"timesort":(%d+)') do last = math.max(last, tonumber(t)); n = n + 1 end
+  keyErr = nil
+  act = ids
+  actFrom = os.time() - 7 * 86400 + 3600
+  -- 50 is Moodle's page size: beyond the last one we cannot tell, so leave those alone
+  actTo = n >= 50 and last or math.huge
+  for _, e in ipairs(events) do
+    if e.id and ids[e.id] then actSeen[e.id] = e.t end
+  end
+  for id in pairs(ids) do if not actSeen[id] then actSeen[id] = os.time() end end
+  saveSeen()
+  Draw()
+end
+
+function ActFail()
+  -- no internet: keep the last answer, nothing new to hide
+  Draw()
 end
 
 function Fail(kind)
@@ -173,7 +255,7 @@ local function code(cat)
 end
 
 local OPENS = {' opens$', ' a\195\167\196\177l\196\177yor$', ' ba\197\159l\196\177yor$'}
-local SUFFIX = {' closes$', ' is due$', ' due$'}
+local SUFFIX = {' closes$', ' is due$', ' due$', ' kapan\196\177yor$', ' bitiyor$', ' son teslim$'}
 
 function Refresh()
   local raw = SKIN:GetMeasure('MeasureCal'):GetStringValue() or ''
@@ -202,9 +284,15 @@ function Refresh()
     local skip = low:find('attendance', 1, true) or low:find('yoklama', 1, true)
     for _, p in ipairs(OPENS) do if low:find(p) then skip = true end end
     if t and not skip then
-      for _, p in ipairs(SUFFIX) do title = (title:gsub(p, '')) end
+      local isAct = false
+      for _, p in ipairs(SUFFIX) do
+        local n2
+        title, n2 = title:gsub(p, '')
+        if n2 > 0 then isAct = true end
+      end
       local c = code(cat)
-      events[#events + 1] = {title = title, t = t, code = c}
+      local id = (field(b, 'UID') or ''):match('^%s*(%d+)@')
+      events[#events + 1] = {title = title, t = t, code = c, id = id, act = isAct}
       if c ~= '' then seen[c] = true end
     end
   end
@@ -377,6 +465,8 @@ local function drawHome(now)
   end
   local n = math.min(#courses, 8)
   for i = n + 1, 8 do SKIN:Bang('!HideMeterGroup', 'Row' .. i) end
+  set('NoCourse', n == 0 and V('TxtAddFirst') or '')
+  n = math.max(n, 1)
   set('FootY', tostring(330 + n * 38 + 12))
   set('PanelH', tostring(330 + n * 38 + 44))
   set('Idea', idea(now))
@@ -402,7 +492,7 @@ local function drawCourse(now)
       set('P' .. i .. 'Box', dn and '\226\153\165' or '\226\153\161')
       set('P' .. i .. 'Pat', dn and '.+' or '(?!)')
       set('P' .. i .. 'TCol', dn and V('Mute') or V('Ink'))
-      set('P' .. i .. 'L', dn and V('TxtDone') or left(d))
+      set('P' .. i .. 'L', dn and (isSent(e) and V('TxtSent') or V('TxtDone')) or left(d))
       set('P' .. i .. 'Col', dn and V('Mute') or (d < 86400 and V('Red') or V('Berry')))
     else
       prow[i] = nil
@@ -447,6 +537,9 @@ local function drawSettings(now)
     set('S' .. i, c and (c .. '   ' .. (names[c] or '')) or (i == 1 and V('TxtNoCourses') or ''))
     set('S' .. i .. 'X', c and '\195\151' or '')
   end
+  if keyErr then set('KeyInfo', V('TxtKeyBad'))
+  elseif V('MoodleKey') ~= '' then set('KeyInfo', V('TxtKeyOn'))
+  else set('KeyInfo', V('TxtKeyHow')) end
   set('BobTxt', (tonumber(V('Bob')) or 1) > 0 and V('TxtOn') or V('TxtOff'))
   for i, t in ipairs(THEMES) do set('Sw' .. i .. 'A', t == V('Theme') and '255' or '0') end
   local en = V('Lang') == 'en'
@@ -599,6 +692,7 @@ function SyncNow()
   if err ~= 'notexport' then err = nil end
   set('Status', V('TxtLoad'))
   SKIN:Bang('!CommandMeasure', 'MeasureCal', 'Update')
+  ActStart()
   Draw()
 end
 
@@ -639,7 +733,7 @@ end
 
 function ToggleHw(i)
   local e = prow[i]
-  if not e then return end
+  if not e or isSent(e) then return end
   markDone(e, not isDone(e))
   Draw()
 end

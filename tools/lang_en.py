@@ -1,5 +1,11 @@
 EN_VARS = {
  'TxtDone': 'done ✓',
+ 'TxtSent': 'handed in ✓',
+ 'TxtKeyHow': "Hide what you hand in automatically: paste the mobile service key from Moodle › Preferences › Security keys into Key.",
+ 'TxtKeyOn': 'Key added: homework you hand in on Moodle disappears from the notebook by itself.',
+ 'TxtKeyBad': "Moodle didn't accept this key. Copy it again from the Security keys page.",
+ 'TxtAddFirst': '+ Add course  (courses without homework stay here too)',
+ 'KeyInfo': '', 'NoCourse': '',
  'TxtDoneInfo': 'Well done! ✓ To undo, tap the ♥ on the course page.',
  'TxtDay': 'd', 'TxtHour': 'h', 'TxtMin': 'min', 'TxtLeft': 'left', 'TxtLate': 'overdue', 'TxtLateN': 'overdue',
  'TxtErr': "Couldn't reach Moodle. Check your internet, then tap Refresh.",
@@ -39,7 +45,7 @@ UI = {
  'Düzenle': 'Edit', 'Enter: yeni satır   ·   Esc: bitir   ·   yazıya dokun: düzenle': 'Enter: new line   ·   Esc: finish   ·   tap text: edit',
  'Fikir ver': 'Ideas', 'Görünüm': 'Look', 'Kenarda sallanma': 'Gentle sway', 'Küçült': 'Hide', 'Lila': 'Lilac', 'Mavi': 'Blue',
  'Moodle bağlantısı': 'Moodle link', 'Pembe': 'Pink', 'Renk': 'Colour', 'Sari': 'Yellow', 'Sil': 'Delete', 'Yaklaşan': 'Upcoming',
- 'Yaptım': 'Done', 'Yenile': 'Refresh', 'Yesil': 'Green',
+ 'Yaptım': 'Done', 'Anahtar': 'Key', 'Yenile': 'Refresh', 'Yesil': 'Green',
  "Şifreni değil, Moodle'ın verdiği kişisel takvim bağlantısını kullanır. Bu bağlantıyı kimseyle paylaşma.":
    "Uses the personal calendar link Moodle gives you, not your password. Don't share this link with anyone.",
  'Şimdi eşitle': 'Sync now', '‹ Deftere dön': '‹ Back', '‹ Geri': '‹ Back', '♡ Moodle ödevleri': '♡ Moodle homework',

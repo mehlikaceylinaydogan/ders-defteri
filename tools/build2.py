@@ -15,7 +15,7 @@ open(f'{base}/{R}/Fonts/LISENS.txt', 'w', encoding='utf-8').write(
 GENERIC = os.environ.get('GENERIC', '1') == '1'
 url = '' if GENERIC else os.environ.get('MOODLE_URL', '')
 open(f'{base}/{R}/Variables.inc', 'w', encoding='utf-16').write(
-    f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\nBob=1\r\n")
+    f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\n; Moodle anahtarın (isteğe bağlı: teslim ettiğin ödevleri gizler, kimseyle paylaşma)\r\nMoodleKey=\r\nBob=1\r\n")
 
 # ---------- colour themes ----------
 PALETTE_KEYS = ['Ink','HeadInk','Pink','Pink2','Berry','Red','Mute','Line','Soft','Paper','Desk','PLine','Margin','Hole'] + [f'Dot{i}' for i in range(1, 9)]
@@ -101,6 +101,11 @@ Bob=1
 @Include=#@#Variables.inc
 @Include2=#@#Tema.inc
 TxtDone=yapıldı ✓
+TxtSent=teslim edildi ✓
+TxtKeyHow=Teslim ettiklerin kendiliğinden kalksın: Moodle › Tercihler › Güvenlik anahtarları'ndaki mobil servis anahtarını Anahtar'a yapıştır.
+TxtKeyOn=Anahtar takılı: Moodle'da teslim ettiğin ödevler defterden kendiliğinden kalkar.
+TxtKeyBad=Moodle bu anahtarı kabul etmedi. Güvenlik anahtarları sayfasından yeniden kopyala.
+TxtAddFirst=+ Ders ekle  (ödevi olmayan derslerin de burada dursun)
 TxtDoneInfo=Aferin! ✓ Geri almak için dersin sayfasındaki ♥ işaretine dokun.
 TxtDay=gün
 TxtHour=sa
@@ -163,6 +168,8 @@ Sw3A=0
 Sw4A=0
 Sw5A=0
 BobTxt=Açık
+KeyInfo=
+NoCourse=
 """
 for i in range(1, 4):
     head += f'K{i}A=0\nK{i}B=\nK{i}T=\nK{i}M=\nK{i}Col=185,85,127\nK{i}Line=246,220,231\nK{i}Fill=255,255,255\nK{i}Go=0\nK{i}Tk=\n'
@@ -188,6 +195,11 @@ sec('MeasureCal', Measure='WebParser', URL='#MoodleURL#', RegExp='(?s)^(.*)$', S
     OnConnectErrorAction='[!CommandMeasure MeasureScript "Fail(\'conn\')"]',
     OnDownloadErrorAction='[!CommandMeasure MeasureScript "Fail(\'conn\')"]',
     OnRegExpErrorAction='[!CommandMeasure MeasureScript "Refresh()"]')
+sec('MeasureAct', Measure='WebParser', URL='', RegExp='(?s)^(.*)$', StringIndex=1, UpdateRate=9000, CodePage=65001, Disabled=1,
+    FinishAction='[!CommandMeasure MeasureScript "ActRefresh()"]',
+    OnConnectErrorAction='[!CommandMeasure MeasureScript "ActFail()"]',
+    OnDownloadErrorAction='[!CommandMeasure MeasureScript "ActFail()"]',
+    OnRegExpErrorAction='[!CommandMeasure MeasureScript "ActRefresh()"]')
 sec('MeasureScript', Measure='Script', ScriptFile='#@#DersDefteri.lua', UpdateDivider=100)
 sec('MeasureBob', Measure='Calc', Formula='(MeasureBob+1)%40')
 sec('MeasureInput', Measure='Plugin', Plugin='InputText', X=66, Y=552, W=316, H=24, FontFace='Nunito', FontSize=10,
@@ -202,6 +214,9 @@ sec('MeasureCourse', Measure='Plugin', Plugin='InputText', X=20, Y=298, W=360, H
 sec('MeasureUrl', Measure='Plugin', Plugin='InputText', X=20, Y=232, W=360, H=24, FontFace='Nunito', FontSize=9,
     FontColor='#Ink#', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
     Command1='[!WriteKeyValue Variables MoodleURL "$UserInput$" "#@#Variables.inc"][!Refresh]')
+sec('MeasureKey', Measure='Plugin', Plugin='InputText', X=20, Y=232, W=360, H=24, FontFace='Nunito', FontSize=9,
+    FontColor='#Ink#', SolidColor='255,255,255', FocusDismiss=1, DefaultValue='',
+    Command1='[!WriteKeyValue Variables MoodleKey "$UserInput$" "#@#Variables.inc"][!Refresh]')
 
 # styles
 sec('StyTxt', FontFace='Nunito', FontWeight=700, FontSize=10, FontColor='#Ink#', AntiAlias=1, DynamicVariables=1, Hidden=1)
@@ -258,6 +273,9 @@ for i in range(1, 4):
 script('MeterLblCourses', 16, 290, 'Derslerim', 'Home', size=15)
 sec('MeterHomeAdd', Meter='String', MeterStyle='StyTxt', X=384, Y=298, StringAlign='Right', FontSize=9, FontWeight=800, FontColor='#Berry#',
     Text='+ Ders ekle', SolidColor='0,0,0,1', Group='Home',
+    LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'settings\')"][!CommandMeasure MeasureCourse "ExecuteBatch 1"]')
+sec('MeterNoCourse', Meter='String', MeterStyle='StyTxt', X=20, Y=340, W=360, ClipString=1, FontSize=9.5, FontWeight=800, FontColor='#Berry#',
+    Text='#NoCourse#', SolidColor='0,0,0,1', Group='Home',
     LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'settings\')"][!CommandMeasure MeasureCourse "ExecuteBatch 1"]')
 sec('MeterListTop', Meter='Shape', X=14, Y=328, Shape='Line 0,0,372,0 | StrokeWidth 1 | Stroke Color #Line#', DynamicVariables=1, Group='Home', Hidden=1)
 for i in range(1, 9):
@@ -338,10 +356,12 @@ sec('MeterSSync', Meter='String', MeterStyle='StyTxt', X=20, Y=164, W=360, ClipS
 pill('BtnSyncNow', 'Settings', 20, 192, 120, 'Şimdi eşitle',
      '[!SetVariable SetSync "#TxtLoad#"][!CommandMeasure MeasureScript "SyncNow()"]',
      fill='#Pink2#,255', hover='#Berry#,255', color='255,255,255')
+pill('BtnKey', 'Settings', 304, 192, 76, 'Anahtar', '[!CommandMeasure MeasureKey "ExecuteBatch 1"]',
+     fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
 pill('BtnUrl', 'Settings', 148, 192, 150, 'Bağlantıyı değiştir', '[!CommandMeasure MeasureUrl "ExecuteBatch 1"]',
      fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
-sec('MeterSHint', Meter='String', MeterStyle='StyTxt', X=20, Y=262, W=360, H=30, ClipString=2, FontSize=8.5, FontColor='#Mute#',
-    Text="Defter Moodle'ı her 15 dakikada bir kendiliğinden yeniler. Yeni bağlantıyı Moodle → Takvim → Takvimi dışa aktar'dan alırsın.", Group='Settings')
+sec('MeterSHint', Meter='String', MeterStyle='StyTxt', X=20, Y=262, W=360, H=32, ClipString=2, FontSize=8, FontColor='#Mute#',
+    Text='#KeyInfo#', ToolTipText="Defter Moodle'ı her 15 dakikada bir kendiliğinden yeniler. Yeni bağlantıyı Moodle → Takvim → Takvimi dışa aktar'dan alırsın.", Group='Settings')
 script('MeterSL2', 20, 300, 'Derslerim', 'Settings', size=15)
 pill('BtnAddCourse', 'Settings', 268, 298, 112, '+ Ders ekle', '[!CommandMeasure MeasureCourse "ExecuteBatch 1"]',
      fill='#Pink2#,255', hover='#Berry#,255', color='255,255,255')

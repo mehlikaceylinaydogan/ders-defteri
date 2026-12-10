@@ -45,9 +45,16 @@ Gerekli paketleri kendisi kurar (Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, op
 
 İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir. İlk eşitleme Moodle'ın hızına göre 1 dakikayı bulabilir; bu sırada defterin üstünde **…** görünür. Moodle yanıt vermezse defter kendisi tekrar dener.
 
-Moodle'da yaklaşan ödevi olmayan dersler listede görünmeyebilir. Onları **Ayarlar → + Ders ekle** ile kendin ekleyebilirsin (örnek: `MATH 101 - Calculus`). Bir dersi kaldırmak için yanındaki **×** işaretine dokun. Eklediğin dersler ve notların defteri yeniden kursan da silinmez.
+Moodle'ın takvim bağlantısı ders listesini göndermez, bu yüzden yaklaşan ödevi olmayan dersler kendiliğinden gelmez. Onları ana sayfada **Derslerim**'in sağındaki ya da **Ayarlar**'daki **+ Ders ekle** ile kendin ekleyebilirsin (örnek: `MATH 101 - Calculus`). Bir dersi kaldırmak için yanındaki **×** işaretine dokun. Eklediğin dersler ve notların defteri yeniden kursan da silinmez.
 
 **Ödevi yaptın mı?** Yaklaşan kartlarındaki küçük **✓** yuvarlağına dokun, ödev listeden kalkar. Geri almak için dersin sayfasındaki ödevin yanındaki **♥** işaretine dokunman yeterli.
+
+**Teslim ettiğin ödevler kendiliğinden kalksın (isteğe bağlı):** Moodle'ın takvim bağlantısı ödevi teslim edip etmediğini söylemez, bu yüzden defter bunu Moodle'ın kendi anahtarıyla öğrenir:
+1. Moodle'da sağ üstte adına tıkla › **Tercihler** › **Güvenlik anahtarları** (Preferences › Security keys).
+2. **Moodle mobile web service** satırındaki anahtarı kopyala.
+3. Defterde **Ayarlar › Anahtar**'a yapıştır ve Enter'a bas.
+
+Bundan sonra Moodle'da teslim ettiğin ödev, dashboard'dan kalktığı gibi defterden de kalkar (en geç 15 dakika içinde, ya da **Şimdi eşitle** ile hemen). Bu anahtar da şifre gibidir: kimseyle paylaşma. O sayfada mobil servis anahtarı yoksa okulun bu özelliği kapatmıştır; o zaman ✓ ile elle işaretlemeye devam edebilirsin.
 
 **Dil / Language:** Ayarlar → Dil kısmından Türkçe ya da English seçebilirsin (Settings → Language: Türkçe or English).
 

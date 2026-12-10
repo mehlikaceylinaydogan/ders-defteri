@@ -38,5 +38,19 @@
     "tikla 122 34",
     "bekle 3",
     "foto 3-ayarlar"
+  ],
+  "duzeltmeler": [
+    [
+      "Masaüstü uygulamasında defter Moodle’ı",
+      "Defter Moodle’ı"
+    ],
+    [
+      " İlk eşitlemede uygulama “tam erişim” izni ister: bu, bağlantıyı Windows’un kendi curl aracıyla indirmek için gerekli.",
+      ""
+    ],
+    [
+      "Tarayıcıdaysan Moodle’daki <b>Dışa aktar</b> düğmesiyle inen .ics dosyasını seçebilirsin:",
+      "İstersen Moodle’daki <b>Dışa aktar</b> düğmesiyle inen .ics dosyasını da seçebilirsin:"
+    ]
   ]
 }

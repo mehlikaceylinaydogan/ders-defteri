@@ -469,8 +469,8 @@ function settingsHTML(){
   <input type="url" id="mdUrl" placeholder="https://moodle.okulun.edu.tr/calendar/export_execute.php?…" value="${esc(md.url)}">
   <div class="row"><button class="btn" id="mdSync">Kaydet ve şimdi eşitle</button>${md.url?'<button class="sm" id="mdOff">Bağlantıyı kaldır</button>':''}</div>
   <p class="st" id="mdSt">${syncing?'Eşitleniyor…':md.err?esc(md.err):md.last?`Son eşitleme: ${esc(fmtDate(new Date(md.last)))} · ${md.items.length} etkinlik`:'Henüz eşitlenmedi.'}</p>
-  <p class="st">Masaüstü uygulamasında defter Moodle’ı <b>her 15 dakikada bir</b> ve her açtığında kendiliğinden yeniler; Moodle’da eklenen, değişen ya da kaldırılan ödevler buraya da yansır. İlk eşitlemede uygulama “tam erişim” izni ister: bu, bağlantıyı Windows’un kendi curl aracıyla indirmek için gerekli.</p>
-  <p class="st">Tarayıcıdaysan Moodle’daki <b>Dışa aktar</b> düğmesiyle inen .ics dosyasını seçebilirsin:</p>
+  <p class="st">Defter Moodle’ı <b>her 15 dakikada bir</b> ve her açtığında kendiliğinden yeniler; Moodle’da eklenen, değişen ya da kaldırılan ödevler buraya da yansır.</p>
+  <p class="st">İstersen Moodle’daki <b>Dışa aktar</b> düğmesiyle inen .ics dosyasını da seçebilirsin:</p>
   <input type="file" id="mdFile" accept=".ics,text/calendar">
   ${cats.length?`<hr><h3>Moodle dersleri</h3><p class="st">Her Moodle dersi defterde bir derse bağlı. Adını ders sekmesindeki “Düzenle” ile değiştirebilirsin.</p><ul style="padding-left:20px;margin:6px 0">${cats.map(ct=>`<li>${esc(ct)} → <b>${esc(courseForCat(ct)?.name||'(bağlı değil)')}</b></li>`).join('')}</ul>`:''}
   <hr><h3>Görünüm</h3>

@@ -41,6 +41,10 @@ Gerekli paketleri kendisi kurar (Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, op
 
 > Mac ve Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var. Renk ve dil seçimi şimdilik yalnızca Windows'ta. Ayrıntılar: [mac-linux/README.md](mac-linux/README.md)
 
+## 📱 Tablet ve telefon (Android, Samsung, iPad)
+
+Rainmeter yalnızca Windows'ta çalıştığı için `.rmskin` tablete kurulmaz. Ders Defteri için tablette çalışan bir sürüm **henüz yok**. İleride web sürümü eklenmesi planlanıyor.
+
 ## 📝 Kullanım
 
 İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir. İlk eşitleme Moodle'ın hızına göre 1 dakikayı bulabilir; bu sırada defterin üstünde **…** görünür. Moodle yanıt vermezse defter kendisi tekrar dener.

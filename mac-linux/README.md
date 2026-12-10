@@ -7,6 +7,7 @@ Windows'taki Ders Defteri'nin Mac ve Linux sürümü. Ek bir widget programı (R
 - Sağ üstte minik defter simgesi. Tıklayınca ders defteri açılır.
 - Moodle takvim bağlantını yapıştır: ödevler ve teslim tarihleri kendiliğinden gelir, geri sayım kartlarında görünür.
 - Her ders için not sayfası, ödevleri yaptım diye işaretleme.
+- İsteğe bağlı Moodle anahtarı (Ayarlar › Teslim ettiklerin kendiliğinden kalksın): Moodle'da teslim ettiğin ödevler defterden de kendiliğinden kalkar.
 - Simgeyi ya da açık panelin başlığını tutup sürükleyerek taşırsın; yeri hatırlanır.
 
 ## 🍎 Mac'e kurulum (2 dakika)

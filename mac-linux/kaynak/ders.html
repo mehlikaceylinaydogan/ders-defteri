@@ -234,6 +234,9 @@ function tidy(x){
 }
 tidy(S);
 const MD=()=>S.md||(S.md={url:'',items:[],done:{},n:{},last:0,err:''});
+/* teslim edilenler: takvim bağlantısı teslim bilgisini vermez; isteğe bağlı Moodle anahtarıyla dashboard zaman çizelgesi okunur */
+const mdSent=m=>{const md=MD();if(!md.key||!Array.isArray(md.act)||!m.id||md.act.includes(m.id))return false;if(!((md.seen||{})[m.id]||m.act))return false;return m.due>=(md.actFrom||0)&&m.due<=(md.actTo||Infinity)};
+const mdDone=m=>!!MD().done[m.uid]||mdSent(m);
 try{sel=localStorage.getItem('dd-c')}catch(e){}
 const course=id=>S.courses.find(c=>c.id===id);
 const ccode=c=>String(c?.moodle||'').replace(/^\d{4}\/\d{4}-\d+\s*/,'').trim();
@@ -247,7 +250,7 @@ function deadlines(now){
   const r=[];
   for(const c of S.courses)for(const t of c.topics)for(const i of t.items)if(i.kind==='task'&&!i.done&&i.due)r.push({text:i.text,color:c.color,cname:ccode(c)||c.name,ms:parseDue(i.due)-now,due:parseDue(i.due),cid:c.id,ref:i});
   const md=MD();
-  for(const m of md.items){if(md.done[m.uid]||m.due<now-DAY||/attendance|yoklama/i.test(m.title)||/\s(opens|açılıyor|başlıyor|başlar)$/i.test(m.title))continue;const c=courseForCat(m.cat);r.push({text:m.title,color:c?.color||'#f98012',cname:ccode(c)||c?.name||m.cat,ms:m.due-now,due:new Date(m.due),cid:c?.id,md:m})}
+  for(const m of md.items){if(mdDone(m)||m.due<now-DAY||/attendance|yoklama/i.test(m.title)||/\s(opens|açılıyor|başlıyor|başlar)$/i.test(m.title))continue;const c=courseForCat(m.cat);r.push({text:m.title,color:c?.color||'#f98012',cname:ccode(c)||c?.name||m.cat,ms:m.due-now,due:new Date(m.due),cid:c?.id,md:m})}
   return r.filter(x=>x.ms>-7*DAY).sort((a,b)=>a.ms-b.ms);
 }
 /* ---------- render ---------- */
@@ -276,7 +279,7 @@ function homeHTML(now,dl){
   h+=`<div class="idea" id="idea">${esc(ideaText)}</div>`;
   h+=`<div class="lbl">Yaklaşan${late?` · <span style="color:var(--red)">${late} gecikmiş</span>`:''}${syncLine()?` · ${esc(syncLine())}`:''}</div>`;
   h+=`<div class="strip">${dl.length?dl.slice(0,14).map(x=>{const l=left(x.ms),lv=x.ms<0?'hot':level(x.ms);return `<button class="card ${lv}" data-go="${esc(x.cid||'')}" title="${esc(fmtDate(x.due))}"><span class="big">${l.big}<small>${esc(l.small.split(' ')[0])}</small></span><span class="tx">${esc(x.text)}</span><span class="meta">${esc(x.cname)}</span></button>`}).join(''):'<div class="none">Yaklaşan teslim yok.</div>'}</div>`;
-  h+=`<div class="lbl">Derslerim</div><ul class="clist">${S.courses.map(c=>{const open=c.topics.reduce((n,t)=>n+t.items.filter(i=>i.kind==='task'&&!i.done).length,0)+md.items.filter(m=>!md.done[m.uid]&&m.due>now&&courseForCat(m.cat)===c).length;return `<li><button data-c="${c.id}" style="--c:${esc(c.color)}"><span class="dot"></span>${ccode(c)?`<span class="cd">${esc(ccode(c))}</span>`:""}<span class="nm">${esc(c.name)}</span><span class="ct">${open||''}</span></button></li>`}).join('')}</ul><button class="lnk" id="addCourse">+ Ders ekle</button>`;
+  h+=`<div class="lbl">Derslerim</div><ul class="clist">${S.courses.map(c=>{const open=c.topics.reduce((n,t)=>n+t.items.filter(i=>i.kind==='task'&&!i.done).length,0)+md.items.filter(m=>!mdDone(m)&&m.due>now&&courseForCat(m.cat)===c).length;return `<li><button data-c="${c.id}" style="--c:${esc(c.color)}"><span class="dot"></span>${ccode(c)?`<span class="cd">${esc(ccode(c))}</span>`:""}<span class="nm">${esc(c.name)}</span><span class="ct">${open||''}</span></button></li>`}).join('')}</ul><button class="lnk" id="addCourse">+ Ders ekle</button>`;
   h+=`<div class="ibar"><input type="text" id="ideaQ" placeholder="Claude’a sor…"><button class="btn" id="ideaAsk">Sor</button></div>`;
   return h;
 }
@@ -284,7 +287,7 @@ function courseHTML(now){
   const c=course(sel),md=MD();
   let h=`<div class="chead"><button class="lnk" id="back">←</button><h2>${ccode(c)?`<span class="code">${esc(ccode(c))}</span><br>`:""}${esc(c.name)}</h2><button class="lnk" id="renC">Düzenle</button></div>`;
   const mds=md.items.filter(m=>courseForCat(m.cat)===c&&m.due>now-2*DAY&&!/attendance|yoklama/i.test(m.title)&&!/\s(opens|açılıyor|başlıyor|başlar)$/i.test(m.title)).sort((a,b)=>a.due-b.due);
-  if(mds.length)h+=`<details class="sec" open style="--c:var(--pink)"><summary>Moodle ödevleri<span class="n">${mds.filter(m=>!md.done[m.uid]).length}</span></summary><div class="secb">${mds.map(m=>mdRow(m,now)).join('')}</div></details>`;
+  if(mds.length)h+=`<details class="sec" open style="--c:var(--pink)"><summary>Moodle ödevleri<span class="n">${mds.filter(m=>!mdDone(m)).length}</span></summary><div class="secb">${mds.map(m=>mdRow(m,now)).join('')}</div></details>`;
   let openT={};try{openT=JSON.parse(localStorage.getItem('dd-open')||'{}')}catch(e){}
   h+=c.topics.map((t,ix)=>{
     const items=[...t.items].sort((a,b)=>(a.kind===b.kind?0:a.kind==='task'?-1:1)||(a.done-b.done)||((parseDue(a.due)||Infinity)-(parseDue(b.due)||Infinity))||(b.at-a.at));
@@ -300,8 +303,8 @@ function itemRow(i,c,t,now){
   return `<div class="item ${i.kind}${i.done?' done':''}">${i.kind==='task'?`<input type="checkbox" data-done="${k}" ${i.done?'checked':''} aria-label="Tamamlandı">`:'<span aria-hidden="true" style="color:var(--pink2);font-weight:900">✎</span>'}<div><div class="tx" data-edit="${k}">${esc(i.text)}</div>${due&&!i.done?`<div class="sub" title="${esc(fmtDate(due))}"><span class="pill ${ms<0?'hot':level(ms)}">${esc(left(ms).text)}</span></div>`:''}</div><div class="acts"><button data-edit="${k}" aria-label="Düzenle">✎</button><button data-del="${k}" aria-label="Sil">✕</button></div></div>`;
 }
 function mdRow(m,now){
-  const done=!!MD().done[m.uid],ms=m.due-now,link=/^https:\/\//.test(m.url||'')?m.url:'';
-  return `<div class="item${done?' done':''}"><input type="checkbox" data-done="m|${esc(m.uid)}" ${done?'checked':''} aria-label="Tamamlandı"><div><div class="tx">${esc(m.title)}</div><div class="sub" title="${esc(fmtDate(new Date(m.due)))}">${done?'':`<span class="pill ${ms<0?'hot':level(ms)}">${esc(left(ms).text)}</span>`}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Moodle’da aç</a>`:''}</div></div><span></span></div>`;
+  const sent=mdSent(m),done=mdDone(m),ms=m.due-now,link=/^https:\/\//.test(m.url||'')?m.url:'';
+  return `<div class="item${done?' done':''}"><input type="checkbox" data-done="m|${esc(m.uid)}" ${done?'checked':''} ${sent?'disabled title="Moodle’da teslim edildi"':''} aria-label="Tamamlandı"><div><div class="tx">${esc(m.title)}</div><div class="sub" title="${esc(fmtDate(new Date(m.due)))}">${sent?'<span class="pill">teslim edildi ✓</span>':done?'':`<span class="pill ${ms<0?'hot':level(ms)}">${esc(left(ms).text)}</span>`}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Moodle’da aç</a>`:''}</div></div><span></span></div>`;
 }
 function settingsHTML(){
   const md=MD();
@@ -311,6 +314,10 @@ function settingsHTML(){
   <p class="st" style="margin:0">Şifreni değil, Moodle’ın verdiği kişisel takvim bağlantısını kullanır. Bağlantı yalnızca senin hesabında saklanır; kimseyle paylaşma.</p>
   <ol><li>Moodle’da <b>Takvim</b> sayfasını aç, en alttaki <b>Takvimi dışa aktar</b> düğmesine bas.</li><li><b>Etkinlikler:</b> “Derslerle ilgili etkinlikler”, <b>Zaman aralığı:</b> “Son 60 gün ve sonraki 60 gün” seç.</li><li><b>Takvim URL’sini al</b> de, çıkan bağlantıyı kopyala ve aşağı yapıştır.</li></ol>
   <input type="url" id="mdUrl" placeholder="https://moodle.okulun.edu.tr/calendar/export_execute.php?…" value="${esc(md.url)}">
+  <h3 style="margin-top:12px">Teslim ettiklerin kendiliğinden kalksın</h3>
+  <p class="st" style="margin:0">Takvim bağlantısı ödevi teslim edip etmediğini söylemez. İstersen Moodle’da adına tıkla › <b>Tercihler</b> › <b>Güvenlik anahtarları</b> sayfasındaki <b>Moodle mobile web service</b> anahtarını buraya yapıştır: teslim ettiğin ödevler dashboard’daki gibi defterden de kalkar. Bu anahtar da şifre gibidir, kimseyle paylaşma.</p>
+  <input type="password" id="mdKey" placeholder="Moodle anahtarı (isteğe bağlı)" value="${esc(md.key||'')}" autocomplete="off">
+  ${md.key?`<p class="st" style="margin:0">${md.keyErr?esc(md.keyErr):Array.isArray(md.act)?'Anahtar çalışıyor: teslim ettiklerin kendiliğinden kalkıyor.':'Anahtar kaydedildi, bir sonraki eşitlemede denenecek.'}</p>`:''}
   <div class="row"><button class="btn" id="mdSync">Kaydet ve şimdi eşitle</button>${md.url?'<button class="sm" id="mdOff">Bağlantıyı kaldır</button>':''}</div>
   <p class="st" id="mdSt">${syncing?'Eşitleniyor…':md.err?esc(md.err):md.last?`Son eşitleme: ${esc(fmtDate(new Date(md.last)))} · ${md.items.length} etkinlik`:'Henüz eşitlenmedi.'}</p>
   <p class="st">Masaüstü uygulamasında defter Moodle’ı <b>her 15 dakikada bir</b> ve her açtığında kendiliğinden yeniler; Moodle’da eklenen, değişen ya da kaldırılan ödevler buraya da yansır. İlk eşitlemede uygulama “tam erişim” izni ister: bu, bağlantıyı Windows’un kendi curl aracıyla indirmek için gerekli.</p>
@@ -378,7 +385,7 @@ document.addEventListener('click',async e=>{
     case 'delC':{const c=course(sel);const r=await dialog(`“${c.name}” dersi ve tüm notları silinsin mi?`,[],'Sil',true);if(!r)return;undoSnap=snap();S.courses=S.courses.filter(x=>x!==c);save();render();toast('Ders silindi');break}
     case 'undo':if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render();$('toast').classList.remove('show')}break;
     case 'clearSample':undoSnap=snap();S={upd:0,courses:[],sample:false,md:S.md};save();render();toast('Örnekler silindi');break;
-    case 'mdSync':{const u=$('mdUrl').value.trim();if(!/^https:\/\/[^\s"'<>]+$/.test(u)){$('mdSt').textContent='Bağlantı https:// ile başlamalı.';return}const md=MD();if(md.url!==u){md.url=u;md.n={}}save();syncMoodle(true);break}
+    case 'mdSync':{const u=$('mdUrl').value.trim();if(!/^https:\/\/[^\s"'<>]+$/.test(u)){$('mdSt').textContent='Bağlantı https:// ile başlamalı.';return}const md=MD();if(md.url!==u){md.url=u;md.n={}}const k=($('mdKey')?.value||'').trim();if(k!==(md.key||'')){md.key=k;md.act=null;md.keyErr=''}save();syncMoodle(true);break}
     case 'mdOff':{const md=MD();md.url='';md.items=[];md.err='';md.last=0;save();render();toast('Moodle bağlantısı kaldırıldı',false);break}
     case 'notifOn':enableNotif();break;
     case 'goWidget':goWidget();break;
@@ -409,7 +416,7 @@ function parseIcs(text){
   }
   const dt=v=>{const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v||'');if(!m)return null;const[,y,mo,d,h,mi,s,z]=m;if(!h)return new Date(+y,mo-1,+d,23,59).getTime();return z?Date.UTC(+y,mo-1,+d,+h,+mi,+(s||0)):new Date(+y,mo-1,+d,+h,+mi).getTime()};
   return out.map(e=>{const urlM=(e.URL||e.DESCRIPTION||'').match(/https:\/\/[^\s"'<>]+/);
-    return{uid:e.UID||uid(),title:(e.SUMMARY||'Moodle etkinliği').trim(),cat:(e.CATEGORIES||'Moodle').split(',')[0].trim(),due:dt(e.DTSTART),url:urlM?urlM[0]:''}}).filter(e=>e.due&&!/attendance|yoklama/i.test(e.title)&&!/\s(opens|açılıyor|başlıyor|başlar)$/i.test(e.title)).map(e=>({...e,title:e.title.replace(/\s+(closes|is due|due|kapanıyor|bitiyor|son teslim)$/i,'')}));
+    const idM=/^\s*(\d+)@/.exec(e.UID||'');return{uid:e.UID||uid(),id:idM?idM[1]:'',title:(e.SUMMARY||'Moodle etkinliği').trim(),cat:(e.CATEGORIES||'Moodle').split(',')[0].trim(),due:dt(e.DTSTART),url:urlM?urlM[0]:''}}).filter(e=>e.due&&!/attendance|yoklama/i.test(e.title)&&!/\s(opens|açılıyor|başlıyor|başlar)$/i.test(e.title)).map(e=>{const re=/\s+(closes|is due|due|kapanıyor|bitiyor|son teslim)$/i;return{...e,act:re.test(e.title),title:e.title.replace(re,'')}});
 }
 function applyIcs(text){
   const md=MD();
@@ -434,8 +441,28 @@ async function syncMoodle(fromClick){
     const p=desk.childProcess.spawn(plat==='win32'?'curl.exe':'curl',['-sSL','--max-time','25',md.url]);
     let out='',err='';p.stdout.on('data',c=>out+=c);p.stderr.on('data',c=>err+=c);
     p.on('error',e=>fail('Eşitlenemedi: '+String(e.message||'izin verilmedi').slice(0,100)));
-    p.on('close',code=>{if(code===0){syncing=false;applyIcs(out)}else fail('Moodle’a ulaşılamadı, internetini ya da bağlantıyı kontrol et.')});
+    p.on('close',code=>{if(code===0){syncing=false;applyIcs(out);syncAct(plat)}else fail('Moodle’a ulaşılamadı, internetini ya da bağlantıyı kontrol et.')});
   }catch(e){fail('Eşitlenemedi: '+String(e.message||'').slice(0,100))}
+}
+function syncAct(plat){
+  const md=MD();const key=String(md.key||'').replace(/\s/g,'');const site=/^(https?:\/\/.*?)\/calendar\/export_execute\.php/.exec(md.url||'');
+  if(!key||!site||!desk?.childProcess)return;
+  const from=Math.floor(Date.now()/1000)-7*86400;
+  const u=site[1]+'/webservice/rest/server.php?moodlewsrestformat=json&wsfunction=core_calendar_get_action_events_by_timesort&limitnum=50&timesortfrom='+from+'&wstoken='+encodeURIComponent(key);
+  try{
+    const p=desk.childProcess.spawn(plat==='win32'?'curl.exe':'curl',['-sSL','--max-time','25',u]);
+    let out='';p.stdout.on('data',c=>out+=c);p.on('error',()=>{});
+    p.on('close',code=>{
+      if(code!==0)return;
+      let v=null;try{v=JSON.parse(out)}catch(e){return}
+      if(!v||v.exception||v.errorcode||!Array.isArray(v.events)){md.keyErr='Moodle bu anahtarı kabul etmedi. Güvenlik anahtarları sayfasından yeniden kopyala.';md.act=null;save();render();return}
+      const ids=v.events.map(e=>String(e.id));md.keyErr='';md.act=ids;md.actFrom=(from+3600)*1000;
+      md.actTo=v.events.length>=50?Math.max(...v.events.map(e=>+e.timesort||0))*1000:Infinity;
+      md.seen=md.seen||{};for(const id of ids)if(!md.seen[id])md.seen[id]=Date.now();
+      const old=Date.now()-120*DAY;for(const k of Object.keys(md.seen))if(md.seen[k]<old)delete md.seen[k];
+      save();render();
+    });
+  }catch(e){}
 }
 /* ---------- ideas ---------- */
 let sample=null,busy=null;

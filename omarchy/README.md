@@ -59,6 +59,11 @@ cevabı, `keyError`). macOS ve Windows sürümleri aynı dosyayı ve aynı
 `core/dd.py` komutlarını kullanacak; QML hiçbir zaman dosyayı kendi yazmıyor.
 `actTo: 0` "üst sınır yok" demek; çizelge 50 kayıtla kesildiyse böyle yazılır.
 
+İlk kurulum boş gelir: ders listesi Moodle takviminden ya da `+ Ders ekle` ile
+oluşur, kimsenin programı önceden yazılmaz. Takvimde olmayan bir dersi ders
+sayfasındaki `Dersi sil` (iki dokunuş) kaldırır; takvimde hâlâ etkinliği olan
+ders bir sonraki eşitlemede geri gelir.
+
 ```sh
 core/dd.py path                 # durum dosyası (yoksa oluşturur)
 core/dd.py state                # tüm durum, JSON
@@ -69,6 +74,8 @@ core/dd.py set theme mavi
 core/dd.py set lang en
 core/dd.py item add --course ID --kind note --text "..."
 core/dd.py item toggle --course ID --item ID
+core/dd.py course add --name "CET 401.01"
+core/dd.py course remove --id ID
 core/dd.py md toggle --uid UID
 ```
 

@@ -19,6 +19,7 @@ through this CLI so the rules live in one tested place.
     dd.py item toggle --course ID --item ID
     dd.py item delete --course ID --item ID
     dd.py course add --name NAME [--code CODE]
+    dd.py course remove --id ID    drop a course that is not yours
     dd.py md toggle --uid UID        mark a Moodle deadline done / not done
 
 Every mutating command prints {"ok": true, ...} and rewrites the state file;
@@ -61,17 +62,9 @@ PALETTE = [
     "#eaa0b8", "#d4789c", "#f5b8cf", "#a8607e",
 ]
 
-# Her dersler: the codes her Moodle calendar uses, in her order, with the
-# names she reads. The calendar supplies the codes; these supply the names.
-DEFAULT_COURSES = [
-    ("SPA 201.01", "Pre-Intermediate Spanish I"),
-    ("ENGL105.02", "Introduction to Literary Forms I"),
-    ("PE 151.06", "Pilates I"),
-    ("TR 203.03", "IT for Translators"),
-    ("TR 215.01", "Technical Translation"),
-    ("TR 407.01", "Translation of Prose Fiction"),
-]
-
+# A fresh notebook starts empty. Courses come from the Moodle calendar on the
+# first sync, or from `course add` / "+ Ders ekle"; nothing is seeded with
+# somebody else's timetable.
 CODE_PREFIX = re.compile(r"^\d{4}/\d{4}-\d+\s*")
 HIDDEN = re.compile(r"attendance|yoklama", re.I)
 OPENS = re.compile(r"\s(opens|açılıyor|başlıyor|başlar)$", re.I)
@@ -113,16 +106,6 @@ def new_id(seed: str = "") -> str:
 
 
 def default_state() -> dict:
-    courses = []
-    for index, (code, name) in enumerate(DEFAULT_COURSES):
-        courses.append({
-            "id": new_id(code),
-            "name": name,
-            "code": code,
-            "color": PALETTE[index % len(PALETTE)],
-            "aliases": [],
-            "topics": [{"id": new_id("notlar"), "name": "Notlar", "items": []}],
-        })
     return {
         "version": SCHEMA,
         "updatedAt": now_ms(),
@@ -130,7 +113,7 @@ def default_state() -> dict:
             "moodleUrl": "", "moodleKey": "", "bob": True, "scale": 1.0,
             "theme": "pembe", "lang": "tr",
         },
-        "courses": courses,
+        "courses": [],
         "moodle": {
             "items": [], "done": {}, "syncedAt": 0, "error": "",
             # The optional key reads the dashboard timeline; `act` is the set
@@ -571,9 +554,10 @@ def main(argv=None) -> int:
     item.add_argument("--due", type=int, default=None)
 
     course = sub.add_parser("course")
-    course.add_argument("action", choices=["add"])
-    course.add_argument("--name", required=True)
+    course.add_argument("action", choices=["add", "remove"])
+    course.add_argument("--name", default="")
     course.add_argument("--code", default="")
+    course.add_argument("--id", default="")
 
     moodle = sub.add_parser("md")
     moodle.add_argument("action", choices=["toggle"])
@@ -665,6 +649,14 @@ def main(argv=None) -> int:
         return fail("not bulunamadı")
 
     if args.command == "course":
+        if args.action == "remove":
+            target = find_course(state, args.id)
+            if target is None:
+                return fail("ders bulunamadı")
+            state["courses"] = [c for c in state["courses"] if c.get("id") != args.id]
+            save(state)
+            print(json.dumps({"ok": True}, ensure_ascii=False))
+            return 0
         name = clean_text(args.name)
         if not name:
             return fail("ders adı boş")

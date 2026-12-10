@@ -182,6 +182,12 @@ Panel {
           root.run(["course", "add", "--name", name], "")
         }
 
+        onDeleteCourse: function(id) {
+          root.view = "home"
+          root.courseId = ""
+          root.run(["course", "remove", "--id", id], "")
+        }
+
         onSaveMoodle: function(url) {
           root.busy = "save"
           root.run(["set", "moodleUrl", String(url || "").replace(/\s+/g, "")], "")

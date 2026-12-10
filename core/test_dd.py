@@ -23,12 +23,12 @@ class CoreTest(unittest.TestCase):
         self.tmp.cleanup()
         os.environ.pop("DD_HOME", None)
 
-    def test_first_run_creates_state_with_her_courses(self):
+    def test_first_run_creates_an_empty_notebook(self):
         state = dd.load()
         self.assertTrue(dd.state_path().exists())
-        codes = [course["code"] for course in state["courses"]]
-        self.assertEqual(codes, [code for code, _ in dd.DEFAULT_COURSES])
-        self.assertTrue(all(course["topics"][0]["items"] == [] for course in state["courses"]))
+        # Nothing is seeded: a stranger must not meet somebody else's courses.
+        self.assertEqual(state["courses"], [])
+        self.assertEqual(state["moodle"]["items"], [])
 
     def test_parse_ics_keeps_deadlines_and_drops_noise(self):
         events = dd.parse_ics(FIXTURE.read_text())
@@ -61,7 +61,7 @@ class CoreTest(unittest.TestCase):
         dd.apply_events(state, events)
         self.assertEqual(len(state["moodle"]["items"]), len(events))
         self.assertTrue(state["moodle"]["done"][first])
-        self.assertEqual(len({c["code"] for c in state["courses"]}), 6)  # no duplicate courses
+        self.assertEqual(len({c["code"] for c in state["courses"]}), 4)  # the fixture's four codes, no duplicates
 
     def test_sync_without_url_is_a_clean_error(self):
         state = dd.load()
@@ -124,6 +124,8 @@ class CoreTest(unittest.TestCase):
 
     def test_item_lifecycle(self):
         state = dd.load()
+        self.assertEqual(dd.main(["course", "add", "--name", "Çeviri Atölyesi", "--code", "TR 300.01"]), 0)
+        state = dd.load()
         course = state["courses"][0]
         item = dd.add_item(course, "note", "  zincir   kuralı  ")
         self.assertEqual(item["text"], "zincir kuralı")
@@ -133,6 +135,14 @@ class CoreTest(unittest.TestCase):
         self.assertTrue(reloaded["courses"][0]["topics"][0]["items"][0]["done"])
         self.assertEqual(dd.main(["item", "delete", "--course", course["id"], "--item", item["id"]]), 0)
         self.assertEqual(dd.load()["courses"][0]["topics"][0]["items"], [])
+
+    def test_a_course_can_be_added_and_removed_again(self):
+        self.assertEqual(dd.main(["course", "add", "--name", "CET 401.01"]), 0)
+        added = dd.load()["courses"][0]
+        self.assertEqual(added["name"], "CET 401.01")
+        self.assertEqual(dd.main(["course", "remove", "--id", added["id"]]), 0)
+        self.assertEqual(dd.load()["courses"], [])
+        self.assertEqual(dd.main(["course", "remove", "--id", added["id"]]), 1)
 
     def test_unknown_course_is_an_error_and_state_is_untouched(self):
         dd.load()

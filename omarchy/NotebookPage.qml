@@ -22,6 +22,7 @@ Item {
   property string draft: ""
   property string newCourse: ""
   property bool addingCourse: false
+  property bool confirmDelete: false
   property string itemKind: "note"  // what the quick-add row creates
 
   signal openCourse(string id)
@@ -32,6 +33,7 @@ Item {
   signal toggleItem(string courseId, string itemId)
   signal deleteItem(string courseId, string itemId)
   signal addCourse(string name)
+  signal deleteCourse(string id)
   signal saveMoodle(string url)
   signal saveKey(string key)
   signal setTheme(string name)
@@ -69,6 +71,8 @@ Item {
     (width - pad * 2 - gap * 2) / 2.7))
 
   implicitHeight: content.implicitHeight
+
+  onCourseIdChanged: root.confirmDelete = false
 
   function syncLine() {
     if (busy === "sync") return root.t.syncBusy
@@ -745,6 +749,28 @@ Item {
             bordered: true
             fontSize: Style.font.bodySmall
             onClicked: root.submitDraft()
+          }
+        }
+
+        // A course that came from nobody's calendar but a stale build must be
+        // removable; two taps, because the notes go with it.
+        Row {
+          width: parent.width
+          spacing: Style.spacing.controlGap
+
+          Button {
+            text: root.confirmDelete ? root.t.deleteConfirm : root.t.deleteCourse
+            bordered: true
+            fontSize: Style.font.caption
+            foreground: root.confirmDelete ? root.hot : root.dim
+            onClicked: {
+              if (!root.confirmDelete) {
+                root.confirmDelete = true
+                return
+              }
+              root.confirmDelete = false
+              root.deleteCourse(root.course.id)
+            }
           }
         }
       }

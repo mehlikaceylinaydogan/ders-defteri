@@ -1,0 +1,19 @@
+{
+  "ad": "Ders Defteri",
+  "kimlik": "io.github.mehlikaceylinaydogan.dersdefteri",
+  "linuxAd": "ders-defteri",
+  "simge": "🎀",
+  "linuxSimge": "accessories-text-editor",
+  "httpOnek": [
+    "https://"
+  ],
+  "acik": [
+    440,
+    660
+  ],
+  "kapali": [
+    96,
+    100
+  ],
+  "acikkenUstte": true
+}

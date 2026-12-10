@@ -24,6 +24,18 @@ Moodle'da yaklaşan ödevi olmayan dersler listede görünmeyebilir. Onları **A
 
 Moodle ödev teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan Windows widget'ı. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
 
+## 🍎🐧 Mac ve Linux
+
+Ders Defteri Mac'te ve Linux'ta da çalışır, ek bir widget programı gerekmez. Görünüşü Windows'takiyle aynı, ekranda da aynı oranda yer kaplar. Mac/Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var; renk ve dil seçimi şimdilik yalnızca Windows'ta.
+
+<img src="mac-linux/onizleme-mac.png" width="420" alt="Mac'te Ders Defteri">
+
+**Mac:** Bu depoyu indir (yeşil **Code** › **Download ZIP**), ZIP'i aç. **Terminal**'de `bash ` yaz, **mac-linux/mac/kur.sh** dosyasını Terminal'e sürükle bırak, **Enter**'a bas.
+
+**Linux:** Depoyu indir, klasörde terminal aç: `bash mac-linux/linux/kur.sh`. Gereken paketleri kendisi kurar (Ubuntu, Debian, Mint, Fedora, Arch, openSUSE).
+
+Ayrıntılar ve kaldırma: [mac-linux/README.md](mac-linux/README.md)
+
 ## İçindekiler
 
 - `rainmeter/DersDefteri/`: Rainmeter skin'i (Windows masaüstü widget'ı)

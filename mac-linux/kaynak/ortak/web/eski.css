@@ -1,0 +1,31 @@
+/* Claude surumunden gelen Takvim / Ders Defteri: Windows'taki gibi simge sag ustte, panel hemen altinda, kompakt */
+html.host .desk,html.host .ibar,html.host .idea,html.host #goIdea,html.host #goWidget,html.host #notifOn,html.host #toWindow,html.host #install{display:none!important}
+html.host body.app .mini{left:auto;top:16px;right:16px;margin:0;cursor:pointer}
+html.host .open .mini{display:block}
+html.host .panel{top:96px;right:8px;left:8px;bottom:8px;width:auto;height:auto;border-radius:20px;box-shadow:0 8px 22px rgba(120,20,70,.22)}
+html.host .open .panel{animation:none}
+html.host .ph{cursor:grab;user-select:none;-webkit-user-select:none;padding:9px 10px 13px 14px}
+html.host .ph button{cursor:pointer;height:30px;font-size:13px;padding:0 11px}
+html.host .ph b{font-size:25px}
+html.host .pb{padding:14px}
+html.host .lbl{font-size:19px;margin:6px 2px 5px}
+html.host input[type=text],html.host input[type=url],html.host input[type=time]{min-height:36px;padding:5px 14px;font-size:14px}
+html.host .chips{gap:4px;margin:8px 0 9px;flex-wrap:nowrap}
+html.host .chip{font-size:11.5px;min-height:30px;padding:2px 8px 2px 6px;gap:5px;white-space:nowrap}
+html.host .chip i{width:8px;height:8px}
+html.host .cal{padding:9px 8px 6px}
+html.host .mh b{font-size:20px}
+html.host .mh button{height:28px;min-width:30px;font-size:12px}
+html.host .grid .wd{font-size:11px;padding:0 0 2px}
+html.host .day{height:28px;width:28px;font-size:13px}
+html.host .day .dots{bottom:1px}
+html.host .trow{margin:9px 2px 2px}
+html.host .trow input{width:100px}
+html.host .tog{min-height:34px;font-size:13px}
+html.host .summ{font-size:12.5px;margin:6px 0}
+html.host .btn{min-height:40px;font-size:15px;padding:8px 16px}
+html.host .up li{min-height:30px;padding:2px;font-size:13px;gap:10px}
+html.host .up .when{font-size:12.5px}
+html.host .up .x{height:26px;min-width:28px}
+html.host .banner{padding:6px 10px;font-size:13px;margin-bottom:8px}
+html.host .note{font-size:12px;margin:8px 0 0}

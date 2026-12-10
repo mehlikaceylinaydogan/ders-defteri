@@ -1,0 +1,30 @@
+name: Mac testi
+on:
+  push:
+    branches: [main]
+    paths: ['mac-linux/**', '.github/workflows/mac-test.yml', '!mac-linux/docs/**']
+  workflow_dispatch:
+jobs:
+  mac:
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kurulum (kullanicinin calistiracagi komutun aynisi)
+        run: bash mac-linux/mac/kur.sh
+      - name: Dene ve ekran goruntusu al
+        run: |
+          brew install cliclick >/dev/null
+          bash mac-linux/test/calistir.sh {{uygAd}}
+      - name: Cokme kaydi
+        if: always()
+        run: ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i {{uygAd}} || echo "cokme yok"
+      - name: Ekran goruntulerini depoya koy (mac-linux/docs/mac-test)
+        if: always()
+        run: |
+          mkdir -p mac-linux/docs/mac-test && cp ekran/*.png mac-linux/docs/mac-test/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mac-linux/docs/mac-test
+          git commit -m "Mac testi ekran goruntuleri [skip ci]" && git push || echo "degisiklik yok"

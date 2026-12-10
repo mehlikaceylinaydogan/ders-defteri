@@ -1,0 +1,42 @@
+{
+  "ad": "Ders Defteri",
+  "kimlik": "io.github.mehlikaceylinaydogan.dersdefteri",
+  "uygAd": "DersDefteri",
+  "linuxAd": "ders-defteri",
+  "simge": "🎀",
+  "linuxSimge": "accessories-text-editor",
+  "aciklama": "Moodle odevlerini ve ders notlarini tutan masaustu defteri",
+  "httpOnek": [
+    "https://"
+  ],
+  "acik": [
+    440,
+    660
+  ],
+  "kapali": [
+    96,
+    100
+  ],
+  "acikkenUstte": true,
+  "eskiArayuz": true,
+  "modAnahtari": "dd-mode",
+  "kapatYazisi": "Defteri kapat",
+  "ekCss": "/* Windows'taki gibi: acilinca panel simgenin yerine gelir */ html.host .open .mini{display:none} html.host .panel{top:8px}",
+  "kaynakHtml": "ders.html",
+  "ozellikler": [
+    "Sağ üstte minik defter simgesi. Tıklayınca ders defteri açılır.",
+    "Moodle takvim bağlantını yapıştır: ödevler ve teslim tarihleri kendiliğinden gelir, geri sayım kartlarında görünür.",
+    "Her ders için not sayfası, ödevleri yaptım diye işaretleme.",
+    "Simgeyi ya da açık panelin başlığını tutup sürükleyerek taşırsın; yeri hatırlanır."
+  ],
+  "test": [
+    "bekle 10",
+    "foto 1-kapali",
+    "tikla 44 49",
+    "bekle 4",
+    "foto 2-acik",
+    "tikla 122 34",
+    "bekle 3",
+    "foto 3-ayarlar"
+  ]
+}

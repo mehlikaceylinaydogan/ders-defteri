@@ -1,0 +1,8 @@
+@font-face{font-family:'Nunito';src:url(fonts/Nunito-Bold.ttf) format('truetype');font-weight:400 700;font-style:normal}
+@font-face{font-family:'Nunito';src:url(fonts/Nunito-ExtraBold.ttf) format('truetype');font-weight:800;font-style:normal}
+@font-face{font-family:'Nunito';src:url(fonts/Nunito-Black.ttf) format('truetype');font-weight:900;font-style:normal}
+@font-face{font-family:'Cormorant Garamond';src:url(fonts/CormorantGaramond-BoldItalic.ttf) format('truetype');font-weight:400 700;font-style:italic}
+/* Olcek: widget tasarim boyutunda (--ww x --hh) cizilir, yerel kabuk --z ile ekrana gore kucultur.
+   (Yakinlastirma yerine transform: WebKit'in en kucuk yazi siniri devreye girmez, oranlar bozulmaz) */
+html.host{--z:1;--ww:440px;--hh:760px;overflow:hidden;height:100%;background:transparent!important}
+html.host body{position:absolute;top:0;right:0;left:auto;margin:0;width:var(--ww);height:var(--hh);transform:scale(var(--z));transform-origin:top right;overflow:visible;background:transparent!important}

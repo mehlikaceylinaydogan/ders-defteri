@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ders Defteri</title>
+<style>
+@font-face{font-family:'Nunito';src:url(fonts/Nunito-Bold.ttf) format('truetype');font-weight:400 700;font-style:normal}
+@font-face{font-family:'Nunito';src:url(fonts/Nunito-ExtraBold.ttf) format('truetype');font-weight:800;font-style:normal}
+@font-face{font-family:'Nunito';src:url(fonts/Nunito-Black.ttf) format('truetype');font-weight:900;font-style:normal}
+@font-face{font-family:'Cormorant Garamond';src:url(fonts/CormorantGaramond-BoldItalic.ttf) format('truetype');font-weight:400 700;font-style:italic}
+/* Olcek: widget tasarim boyutunda (--ww x --hh) cizilir, yerel kabuk --z ile ekrana gore kucultur.
+   (Yakinlastirma yerine transform: WebKit'in en kucuk yazi siniri devreye girmez, oranlar bozulmaz) */
+html.host{--z:1;--ww:440px;--hh:760px;overflow:hidden;height:100%;background:transparent!important}
+html.host body{position:absolute;top:0;right:0;left:auto;margin:0;width:var(--ww);height:var(--hh);transform:scale(var(--z));transform-origin:top right;overflow:visible;background:transparent!important}
+/* Claude surumunden gelen Takvim / Ders Defteri: Windows'taki gibi simge sag ustte, panel hemen altinda, kompakt */
+html.host .desk,html.host .ibar,html.host .idea,html.host #goIdea,html.host #goWidget,html.host #notifOn,html.host #toWindow,html.host #install{display:none!important}
+html.host body.app .mini{left:auto;top:16px;right:16px;margin:0;cursor:pointer}
+html.host .open .mini{display:block}
+html.host .panel{top:96px;right:8px;left:8px;bottom:8px;width:auto;height:auto;border-radius:20px;box-shadow:0 8px 22px rgba(120,20,70,.22)}
+html.host .open .panel{animation:none}
+html.host .ph{cursor:grab;user-select:none;-webkit-user-select:none;padding:9px 10px 13px 14px}
+html.host .ph button{cursor:pointer;height:30px;font-size:13px;padding:0 11px}
+html.host .ph b{font-size:25px}
+html.host .pb{padding:14px}
+html.host .lbl{font-size:19px;margin:6px 2px 5px}
+html.host input[type=text],html.host input[type=url],html.host input[type=time]{min-height:36px;padding:5px 14px;font-size:14px}
+html.host .chips{gap:4px;margin:8px 0 9px;flex-wrap:nowrap}
+html.host .chip{font-size:11.5px;min-height:30px;padding:2px 8px 2px 6px;gap:5px;white-space:nowrap}
+html.host .chip i{width:8px;height:8px}
+html.host .cal{padding:9px 8px 6px}
+html.host .mh b{font-size:20px}
+html.host .mh button{height:28px;min-width:30px;font-size:12px}
+html.host .grid .wd{font-size:11px;padding:0 0 2px}
+html.host .day{height:28px;width:28px;font-size:13px}
+html.host .day .dots{bottom:1px}
+html.host .trow{margin:9px 2px 2px}
+html.host .trow input{width:100px}
+html.host .tog{min-height:34px;font-size:13px}
+html.host .summ{font-size:12.5px;margin:6px 0}
+html.host .btn{min-height:40px;font-size:15px;padding:8px 16px}
+html.host .up li{min-height:30px;padding:2px;font-size:13px;gap:10px}
+html.host .up .when{font-size:12.5px}
+html.host .up .x{height:26px;min-width:28px}
+html.host .banner{padding:6px 10px;font-size:13px;margin-bottom:8px}
+html.host .note{font-size:12px;margin:8px 0 0}
+/* Windows'taki gibi: acilinca panel simgenin yerine gelir */ html.host .open .mini{display:none} html.host .panel{top:8px}
+</style>
+<script>
+window.__uyg={"ad": "Ders Defteri", "simge": "🎀", "acik": [440, 660], "kapali": [96, 100], "eskiArayuz": true, "modAnahtari": "dd-mode", "kapatYazisi": "Defteri kapat"};
+/* Masaustu koprusu (Mac ve Linux). Widget'in HTML'i ile yerel kabuk (Swift / Python) arasinda.
+   window.masaustu: yer, http, ac, kopyala, bildir, kapat, platform.
+   eskiArayuz:true ise Claude masaustu uygulamasinin "desktop" arayuzunu da taklit eder
+   (Takvim ve Ders Defteri'nin Claude surumu hic degismeden calissin diye). */
+(() => {
+  const U = window.__uyg || {};
+  const plat = window.__platform || 'linux';
+  document.documentElement.classList.add('host', 'host-' + plat);
+  const post = m => window.webkit.messageHandlers.widget.postMessage(JSON.stringify(m));
+  let n = 0; const bekleyen = new Map();
+  window.__cevap = (id, ok, val) => {
+    const w = bekleyen.get(id); if (!w) return; bekleyen.delete(id);
+    ok ? w.res(val) : w.rej(new Error(String(val)));
+  };
+  const ask = (cmd, arg) => new Promise((res, rej) => { const id = ++n; bekleyen.set(id, { res, rej }); post({ id, cmd, arg }); });
+
+  const M = window.masaustu = {
+    platform: plat,
+    yer: (width, height, acik = true) => ask('place', { width, height, acik }),
+    http: url => ask('http', url),
+    ac: url => ask('open', url),
+    kopyala: t => ask('copy', String(t)),
+    bildir: t => ask('notify', String(t)),
+    kapat: () => ask('quit'),
+    surukle: (phase, dx, dy) => post({ cmd: 'drag', arg: { phase, dx, dy } })
+  };
+
+  // Panoya kopyalama
+  try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: t => M.kopyala(t), readText: async () => '' } }); } catch (e) {}
+
+  // Baglantilar varsayilan tarayicida acilsin
+  document.addEventListener('click', e => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || !/^https?:/i.test(a.href)) return;
+    e.preventDefault(); M.ac(a.href);
+  }, true);
+
+  // Surukleme: [data-surukle] ogeleri (ve eski arayuzde simge ile panel basligi) tutulup tasinir
+  const tutamak = t => t.closest('[data-surukle]') || (U.eskiArayuz && (t.closest('#mini') || (t.closest('.ph') && !t.closest('button,input,a'))));
+  let dr = null, moved = false;
+  document.addEventListener('mousedown', e => {
+    moved = false;
+    if (e.button !== 0 || !e.target.closest) return;
+    const h = tutamak(e.target); if (!h) return;
+    if (e.target.closest('button,input,textarea,a,select') && !e.target.closest('#mini')) return;
+    dr = { x: e.screenX, y: e.screenY };
+    if (h.tagName !== 'BUTTON') e.preventDefault();
+  }, true);
+  document.addEventListener('mousemove', e => {
+    if (!dr) return;
+    const dx = e.screenX - dr.x, dy = e.screenY - dr.y;
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (!moved) { moved = true; M.surukle('start'); if (plat === 'linux') { dr = null; return; } }
+    M.surukle('move', dx, dy);
+  }, true);
+  document.addEventListener('mouseup', () => { if (dr && moved) M.surukle('end'); dr = null; }, true);
+  document.addEventListener('click', e => {
+    if (moved) { e.preventDefault(); e.stopImmediatePropagation(); moved = false; }
+  }, true);
+
+  if (!U.eskiArayuz) return;
+
+  /* ---------- Claude "desktop" arayuzu taklidi (Takvim / Ders Defteri) ---------- */
+  const emitter = () => { const h = {}; return { on(e, f) { (h[e] || (h[e] = [])).push(f); return this; }, emit(e, ...a) { (h[e] || []).forEach(f => f(...a)); } }; };
+  try { localStorage.setItem(U.modAnahtari || 'td-mode', 'window'); } catch (e) {}
+  const desk = {
+    os: { platform: async () => plat },
+    childProcess: {
+      spawn(cmd, args) {
+        const p = emitter(); p.stdout = emitter();
+        M.http(args[args.length - 1]).then(t => { p.stdout.emit('data', t); p.emit('close', 0); }, () => p.emit('close', 1));
+        return p;
+      }
+    },
+    permissions: {
+      state: async k => k ? (k === 'overlay' ? 'denied' : 'granted') : { overlay: 'denied', notifications: 'granted', 'full-access': 'granted' },
+      request: async list => Object.fromEntries(list.map(k => [k, k === 'overlay' ? 'denied' : 'granted'])),
+      manage: async () => {}
+    },
+    window: {
+      // Claude surumu buyuk/kucuk pencere ister; burada tasarim boyutlarina cevrilir
+      place: o => { const acik = o.width > 200, t = acik ? U.acik : U.kapali; return M.yer(t[0], t[1], acik); },
+      setOptions: async () => ({ applied: 'now' }),
+      getOptions: async () => ({ applied: {} }),
+      setIgnoreMouseEvents: async () => {}
+    },
+    notification: { show: o => M.bildir(o.body || '') }
+  };
+  window.claude = { use: async name => name === 'desktop' ? desk : null };
+  window.__acKapa = () => (document.body.classList.contains('open') ? document.getElementById('close') : document.getElementById('mini')).click();
+
+  // Panel acikken simgeye tiklamak paneli kapatsin (Windows'taki gibi)
+  document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#mini') && document.body.classList.contains('open')) {
+      e.preventDefault(); e.stopImmediatePropagation(); document.getElementById('close').click();
+    }
+  }, true);
+
+  // Ayarlar'a "Kapat" dugmesi, Mac'te Ctrl yerine Cmd
+  const duzenle = () => {
+    const pb = document.getElementById('pb'); if (!pb) return;
+    if (plat === 'darwin') {
+      const w = document.createTreeWalker(pb, NodeFilter.SHOW_TEXT);
+      for (let x; (x = w.nextNode());) if (x.nodeValue.includes('Ctrl+')) x.nodeValue = x.nodeValue.replace(/Ctrl\+/g, '⌘');
+    }
+    if (document.getElementById('back') && !document.getElementById('hostQuit')) {
+      const set = pb.querySelector('.set');
+      if (set) set.insertAdjacentHTML('beforeend', '<hr><div class="row"><button class="sm" id="hostQuit">' + (U.kapatYazisi || 'Kapat') + '</button><span class="st">' +
+        (plat === 'darwin' ? 'Menü çubuğundaki ' + (U.simge || '') + ' simgesinden de açıp kapatabilirsin.' : 'Uygulamalar menüsünden “' + U.ad + '” ile yeniden açarsın.') + '</span></div>');
+    }
+  };
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#hostQuit')) M.kapat(); });
+  document.addEventListener('DOMContentLoaded', () => new MutationObserver(duzenle).observe(document.body, { childList: true, subtree: true }));
+})();
+</script>
+<style>
+/* VOICE everyday and sweet: a pocket notebook that lives on the edge of the screen
+   IDEA a small pink spiral notebook with a face that floats at the right edge, opens into divider sections per ders
+   PICTURE the notebook itself, bobbing; opened, the countdown cards at the top of the panel
+   COLOUR bubblegum pink cover, white pages, berry ink, cherry red for deadlines, each ders its own tab colour
+   TYPE Nunito, heavy weights for the cute voice, regular for notes
+   LAYOUT widget: 130px notebook bottom right; opened: a 420x660 panel growing from that corner; browser: the same over a soft pink desk */
+:root{color-scheme:light dark;--bg:light-dark(#fffafc,#24171d);--ink:light-dark(#5a2a3e,#f8e8ef);--mute:light-dark(#a07186,#cfa9bb);--line:light-dark(#f6dce7,#3e2a33);--soft:light-dark(#fff1f6,#2e1e25);--pink:#f7c6d9;--pink2:#e58fb1;--berry:light-dark(#b9557f,#ffb3cf);--red:light-dark(#c2185b,#ff7fb0);--orange:light-dark(#e0578f,#ff9cc6);--desk:light-dark(#fdeef4,#140d10);--script:'Cormorant Garamond',Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--desk);color:var(--ink);font:15px/1.5 Nunito,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+html.widget,body.widget{background:transparent!important;color-scheme:normal}
+html.widget .mini{background:transparent}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.desk{padding:40px max(5vw,16px);max-width:560px}
+.desk h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:900;color:var(--berry)}
+.desk p{margin:0 0 14px;max-width:46ch}
+body.widget .desk,body.app .desk{display:none}
+body.app .mini{right:auto;left:50%;top:50%;margin:-33px 0 0 -28px}
+.mini{position:fixed;right:20px;top:20px;width:56px;height:66px;border:0;background:transparent;padding:0;z-index:5}
+body.widget .mini{right:10px;top:10px;margin:0}
+.mini svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 3px 3px rgba(176,33,95,.3))}
+.mini .badge{position:absolute;top:-4px;right:-6px;background:var(--red);color:#fff;font-weight:900;font-size:11px;line-height:16px;min-width:18px;border-radius:10px;padding:0 4px;border:2px solid #fff}
+.mini .badge:empty{display:none}
+@media(prefers-reduced-motion:no-preference){.mini svg{animation:bob 3.2s ease-in-out infinite}.mini:hover svg{animation:wig .6s ease-in-out infinite}.eye{animation:blink 5s infinite;transform-origin:center;transform-box:fill-box}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-3px) rotate(4deg)}}
+@keyframes wig{0%,100%{transform:rotate(-6deg) scale(1.05)}50%{transform:rotate(6deg) scale(1.05)}}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.open .mini{display:none}
+.panel{position:fixed;right:16px;top:16px;width:min(420px,calc(100% - 32px));height:min(660px,calc(100% - 32px));background:var(--bg);border-radius:22px;box-shadow:0 18px 50px rgba(120,20,70,.25);display:none;grid-template-rows:auto minmax(0,1fr);overflow:hidden;border:3px solid var(--pink)}
+body.widget .panel{inset:0;width:auto;height:auto;right:0;bottom:0;box-shadow:none}
+.open .panel{display:grid}
+@media(prefers-reduced-motion:no-preference){.open .panel{animation:grow .28s cubic-bezier(.2,.9,.3,1.2);transform-origin:top right}}
+@keyframes grow{from{transform:scale(.15);opacity:.4}to{transform:none;opacity:1}}
+.ph{position:relative;background:var(--pink);color:#5a2a3e;padding:12px 10px 16px 14px;display:flex;align-items:center;gap:6px;app-region:drag;-webkit-app-region:drag}
+.ph::after{content:'';position:absolute;left:0;right:0;bottom:-7px;height:8px;background:radial-gradient(circle at 7px 0,var(--pink) 6px,transparent 6.5px) 0 0/14px 8px repeat-x;z-index:1}
+.ph svg{flex:none}
+.ph b{font:italic 700 26px/1 var(--script);flex:1}
+.ph button{app-region:no-drag;-webkit-app-region:no-drag;border:0;background:rgba(255,255,255,.55);border-radius:20px;height:34px;padding:0 12px;font-weight:800;font-size:14px;color:#3a1027}
+.ph button:hover{background:#fff}
+.pb{overflow-y:auto;padding:16px 14px 20px;scrollbar-width:thin;scrollbar-color:#f2b8cf transparent}
+.pb::-webkit-scrollbar{width:6px}.pb::-webkit-scrollbar-thumb{background:#f2b8cf;border-radius:6px}.pb::-webkit-scrollbar-track,.pb::-webkit-scrollbar-button{display:none;background:transparent}
+.strip{scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
+html,body{scrollbar-width:none}body::-webkit-scrollbar{display:none}
+.pb.paper{--bg:#fff;--ink:#5a2a3e;--mute:#a07186;--soft:#fff4f8;--line:#f6dce7;--berry:#b9557f;--red:#c2185b;color:var(--ink);color-scheme:light;padding-left:46px;background:radial-gradient(circle at 16px 14px,var(--desk) 0 5px,#f2c3d5 5.5px 6.5px,transparent 7px) 0 0/40px 28px repeat-y,linear-gradient(90deg,transparent 36px,#f3a6c3 36px 37px,transparent 37px),repeating-linear-gradient(#fff 0 27px,#fbe3ec 27px 28px);background-attachment:local}
+.paper .chead{margin:0 0 6px}
+.paper .chead h2{font:italic 700 28px/1.05 var(--script);color:var(--berry)}
+.code{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--berry);background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:1px 9px;white-space:nowrap}
+.paper details.sec{background:transparent;border-left:0;margin-bottom:6px}
+.paper details.sec>summary{font:italic 700 21px/1.2 var(--script);color:var(--berry);padding:6px 0}
+.paper details.sec>summary::before{content:'♡';width:auto;height:auto;border:0;transform:none;font:700 14px Nunito,sans-serif;color:#e58fb1}
+.paper details.sec[open]>summary::before{content:'♥';transform:none}
+.paper .secb{padding:0 0 8px}
+.paper .item{background:transparent;border-bottom:1px dashed #f3c4d6;border-radius:0;margin:0;padding:6px 2px}
+.paper .item.note{background:transparent}
+.paper .qa{background:#fff8fb;border:1px solid #f6dce7;border-radius:14px;padding:6px}
+.paper input[type=text],.paper input[type=datetime-local]{background:#fff;color:#5a2a3e}
+.sum{font-size:13px;color:var(--mute);margin:0 2px 8px}
+.sum b{color:var(--red)}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -2px}
+.card{flex:0 0 132px;scroll-snap-align:start;border:1px solid var(--line);border-radius:16px;padding:10px 12px;text-align:left;background:var(--bg);display:flex;flex-direction:column;gap:4px;min-height:104px}
+.card .big{color:var(--berry);font-size:28px;font-weight:900;line-height:1;white-space:nowrap}
+.card .big small{font-size:14px;margin-left:3px}
+.card .tx{font-weight:800;font-size:14px;line-height:1.25}
+.card .meta{font-size:12.5px;color:var(--mute);margin-top:auto}
+.card.hot{border-color:var(--red);background:var(--soft)}.card.hot .big{color:var(--red)}
+
+.card .md{font-size:11.5px;font-weight:800;background:var(--soft);color:var(--berry);border-radius:6px;padding:0 6px;align-self:flex-start}
+.none{color:var(--mute);background:var(--soft);border-radius:14px;padding:14px;flex:1;font-size:14px}
+.clist{list-style:none;margin:4px 0 10px;padding:0;border-top:1px solid var(--line)}
+.clist button{width:100%;display:flex;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:11px 4px;text-align:left;font-weight:700;min-height:44px}
+.clist button:hover{background:var(--soft)}
+.clist .dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.clist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clist .cd{font-size:12px;font-weight:800;color:var(--berry);min-width:6.6em;white-space:nowrap}
+.lbl{font-family:var(--script)!important;font-style:italic;font-size:20px!important;color:var(--berry)!important;font-weight:700!important}
+.card{border-radius:18px 18px 18px 4px!important}
+.btn{border-radius:20px!important}
+.clist .ct{font-size:13px;color:var(--mute);font-weight:700}
+.lbl{font-size:13px;font-weight:800;color:var(--mute);margin:14px 2px 6px}
+.lnk{border:0;background:none;color:var(--berry);font-weight:800;padding:8px 4px;min-height:36px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.chip{border:2px solid var(--c,var(--pink));background:var(--bg);border-radius:20px;padding:6px 12px;font-weight:800;min-height:38px;display:flex;align-items:center;gap:6px}
+.chip.on{background:var(--c);color:#fff}
+.chip .ct{font-size:12px;background:rgba(0,0,0,.12);border-radius:10px;padding:0 6px}
+.chip.add{border:2px dashed var(--pink);color:var(--berry)}
+.chead{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.chead h2{flex:1;margin:0;font-size:22px;font-weight:900;letter-spacing:-.01em}
+.sm{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:5px 10px;font-size:13px;font-weight:700;min-height:34px}
+.sm:hover{background:var(--soft)}
+details.sec{border-radius:14px;background:var(--soft);margin-bottom:8px;border-left:6px solid var(--c)}
+details.sec>summary{list-style:none;cursor:pointer;padding:10px 12px;font-weight:800;display:flex;align-items:center;gap:8px;min-height:44px}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::before{content:"";width:8px;height:8px;border-right:2.5px solid var(--berry);border-bottom:2.5px solid var(--berry);transform:rotate(-45deg);transition:transform .15s;flex:none}
+details.sec[open]>summary::before{transform:rotate(45deg)}
+details.sec>summary .n{margin-left:auto;font-size:12px;color:var(--mute);font-weight:700}
+.secb{padding:0 10px 10px}
+.item{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:start;padding:8px;border-radius:10px;background:var(--bg);margin-bottom:6px}
+.item.note{background:repeating-linear-gradient(var(--bg) 0 22px,var(--line) 22px 23px)}
+.item.done .tx{text-decoration:line-through;color:var(--mute)}
+.item input[type=checkbox]{width:20px;height:20px;margin:2px 0 0;accent-color:var(--pink2)}
+.item .tx{white-space:pre-wrap;overflow-wrap:anywhere;cursor:text;font-size:14.5px}
+.item .sub{font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 8px}
+.item .sub a{color:var(--berry);font-weight:700}
+.pill{white-space:nowrap;font-weight:800;color:var(--ink)}.pill.hot{color:var(--red)}.pill.warn{color:var(--berry)}
+.acts{display:flex}
+.acts button{border:0;background:transparent;color:var(--mute);border-radius:8px;width:30px;height:30px;font-size:14px}
+.acts button:hover{background:var(--soft);color:var(--ink)}
+.qa{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin-top:4px}
+.qa .due{grid-column:1/3}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
+.seg button{border:0;background:transparent;padding:4px 9px;font-size:13px;font-weight:700}
+.seg button.on{background:var(--pink2);color:#fff}
+input[type=text],input[type=url],input[type=datetime-local],textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 10px;font-size:16px;min-height:40px;width:100%}
+.btn{border:0;background:var(--pink2);color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;min-height:40px}
+.btn.red{background:var(--red)}
+.secact{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
+.empty{color:var(--mute);font-size:14px;padding:6px 4px}
+.idea{background:var(--soft);border-radius:14px;padding:12px;margin:0 0 12px;white-space:pre-wrap;font-size:14.5px}
+.idea:empty{display:none}
+.ibar{display:flex;gap:6px;margin:14px 0 0}
+.ibar input{flex:1}
+.banner{background:var(--soft);border:2px dashed var(--pink);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.banner .btn{margin-top:8px}
+.set h3{margin:4px 0 6px;font-size:18px;font-weight:900}
+.set ol{padding-left:20px;margin:6px 0 10px;font-size:14px}
+.set .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.set .st{font-size:13px;color:var(--mute)}
+.set hr{border:0;border-top:2px dashed var(--line);margin:16px 0}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:12px;display:none;gap:10px;align-items:center;z-index:9;max-width:calc(100% - 24px);font-size:14px}
+.toast.show{display:flex}
+.toast button{border:0;background:var(--pink);color:#3a1027;border-radius:8px;padding:4px 10px;font-weight:800}
+dialog{border:0;border-radius:18px;padding:18px;width:min(380px,calc(100% - 24px));background:var(--bg);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(58,16,39,.35)}
+dialog h4{margin:0 0 8px;font-size:18px;font-weight:900}
+dialog label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+dialog textarea{min-height:100px;resize:vertical}
+.drow{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="desk">
+  <h1>Ders Defteri</h1>
+  <p>Sağdaki pembe deftere tıkla.</p>
+  <button class="btn" id="install" hidden>Masaüstüne kur</button>
+</div>
+<button class="mini" id="mini" aria-label="Defteri aç">
+  <svg viewBox="0 0 110 130" aria-hidden="true">
+    <rect x="18" y="12" width="84" height="110" rx="12" fill="#e58fb1"/>
+    <rect x="14" y="8" width="84" height="110" rx="12" fill="#f7c6d9"/>
+    <path d="M14 104h84v2a12 12 0 0 1-12 12H26a12 12 0 0 1-12-12z" fill="#fff" opacity=".55"/>
+    <g fill="#fff" stroke="#e58fb1" stroke-width="1.5"><circle cx="14" cy="26" r="4.5"/><circle cx="14" cy="46" r="4.5"/><circle cx="14" cy="66" r="4.5"/><circle cx="14" cy="86" r="4.5"/></g>
+    <rect x="34" y="44" width="50" height="30" rx="8" fill="#fff"/>
+    <path d="M59 67c-9-6-12-10-12-13a5 5 0 0 1 12-2 5 5 0 0 1 12 2c0 3-3 7-12 13z" fill="#e58fb1"/>
+    <path d="M60 20C52 6 36 5 36 14s16 11 24 6zM60 20c8-14 24-15 24-6s-16 11-24 6z" fill="#fff" stroke="#e58fb1" stroke-width="2.5"/>
+    <path d="M58 22l-9 20M62 22l9 20" stroke="#e58fb1" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="60" cy="20" r="5" fill="#e58fb1"/>
+  </svg>
+  <span class="badge" id="badge"></span>
+</button>
+<section class="panel" id="panel" aria-label="Ders defteri">
+  <header class="ph"><svg width="30" height="20" viewBox="0 0 30 20" aria-hidden="true"><path d="M15 10C11 3 3 2 3 7s8 6 12 3zM15 10c4-7 12-8 12-3s-8 6-12 3z" fill="#fff" stroke="#e58fb1" stroke-width="1.5"/><path d="M14 11l-4 8M16 11l4 8" stroke="#e58fb1" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="10" r="2.6" fill="#e58fb1"/></svg><b>Defterim</b><button id="goIdea">Fikir ver</button><button id="goSet">Ayarlar</button><button id="close" aria-label="Küçült">Küçült</button></header>
+  <div class="pb" id="pb"></div>
+</section>
+<div class="toast" id="toast"><span id="toastT"></span><button id="undo">Geri al</button></div>
+<dialog id="dlg"><form method="dialog"><h4 id="dT"></h4><div id="dBody"></div><div class="drow"><button class="sm" value="cancel" type="button" id="dNo">Vazgeç</button><button class="btn" id="dOk" value="ok">Kaydet</button></div></form></dialog>
+<script>
+{
+const COLORS=['#e58fb1','#c97b9b','#f2a7c3','#b9557f','#eaa0b8','#d4789c','#f5b8cf','#a8607e'];
+const DAY=864e5,HOUR=36e5,MIN=6e4,SYNC_EVERY=15*MIN;
+const MINI={width:76,height:86},BIG={width:420,height:660};
+const OPTS={frame:false,transparent:true,alwaysOnTop:false,hasShadow:false,roundedCorners:false,resizable:false,width:420,height:660};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pad=n=>String(n).padStart(2,'0');
+const lc=s=>String(s||'').toLocaleLowerCase('tr').trim();
+const toInput=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const parseDue=s=>{if(!s)return null;const[d,t]=s.split('T');const[y,m,dd]=d.split('-').map(Number);const[h,mi]=(t||'23:59').split(':').map(Number);return new Date(y,m-1,dd,h,mi)};
+const fmtDate=d=>d.toLocaleDateString('tr-TR',{weekday:'short',day:'numeric',month:'short'})+', '+pad(d.getHours())+':'+pad(d.getMinutes());
+function left(ms){
+  const late=ms<0,a=Math.abs(ms);let big,small;
+  if(a<HOUR){big=Math.max(1,Math.round(a/MIN));small='dk'}
+  else if(a<DAY){big=Math.floor(a/HOUR);small='sa '+Math.floor(a%HOUR/MIN)+' dk'}
+  else{big=Math.floor(a/DAY);small='gün '+Math.floor(a%DAY/HOUR)+' sa'}
+  return{big,small,late,text:late?`${big} ${small} gecikti`:`${big} ${small} kaldı`};
+}
+const level=ms=>ms<DAY?'hot':ms<3*DAY?'warn':'';
+function seed(){
+  const at=(days,h,m)=>{const d=new Date();d.setDate(d.getDate()+days);d.setHours(h,m,0,0);return toInput(d)};
+  const T=(text,due,done)=>({id:uid(),kind:'task',text,due,done:!!done,n:[],at:Date.now()});
+  const N=text=>({id:uid(),kind:'note',text,due:'',done:false,n:[],at:Date.now()});
+  return{sample:true,upd:0,courses:[
+    {id:uid(),name:'Matematik',color:COLORS[4],moodle:'',topics:[
+      {id:uid(),name:'Türev',items:[T('Türev ödev seti 3',at(2,23,59)),N("Zincir kuralı: f(g(x))' = f'(g(x)) · g'(x)"),T('Kitap 4.2 alıştırmaları','',true)]},
+      {id:uid(),name:'İntegral',items:[T('Quiz: belirsiz integral',at(6,10,0)),N('Kısmi integrasyon: ∫u dv = uv − ∫v du')]}]},
+    {id:uid(),name:'Fizik',color:COLORS[5],moodle:'',topics:[
+      {id:uid(),name:'Elektrik',items:[T('Laboratuvar raporu teslim',at(1,17,0)),N('Ohm yasası V = I · R')]},
+      {id:uid(),name:'Manyetizma',items:[N('Sağ el kuralını videodan tekrar izle')]}]},
+    {id:uid(),name:'Edebiyat',color:COLORS[3],moodle:'',topics:[
+      {id:uid(),name:'Divan edebiyatı',items:[T('Kompozisyon: gazel incelemesi',at(9,23,59))]}]}],md:null};
+}
+let S,sel=null,kind='task',undoSnap=null,view='main',ideaText='',isOpen=false,widget=false,syncing=false;
+try{S=JSON.parse(localStorage.getItem('dd-state'))}catch(e){}
+if(!S||!Array.isArray(S.courses))S={upd:0,courses:[],md:null};
+const nk=s=>String(s||'').toLowerCase().replace(/ı/g,'i').replace(/i̇/g,'i').replace(/^\d{4}\/\d{4}-\d+\s*/,'').replace(/\s+/g,'');
+let tidied=false;
+function tidy(x){
+  if(x.sample){x.courses=[];x.sample=false;tidied=true}
+  const auto=c=>c.moodle&&nk(c.name)===nk(c.moodle);
+  for(const X of [...x.courses]){
+    if(!auto(X))continue;
+    const k=nk(X.moodle);
+    const Y=x.courses.find(y=>y!==X&&!auto(y)&&((nk(y.moodle)&&(k.includes(nk(y.moodle))||nk(y.moodle).includes(k)))||k.includes(nk(y.name))));
+    if(!Y)continue;
+    for(const t of X.topics)if(t.items.length){const same=Y.topics.find(u=>u.name===t.name);if(same)same.items.push(...t.items);else Y.topics.push(t)}
+    Y.alias=[...new Set([...(Y.alias||[]),X.moodle])];
+    x.courses=x.courses.filter(c=>c!==X);tidied=true;
+  }
+  x.courses.forEach((c,n)=>{if(!COLORS.includes(c.color)){c.color=COLORS[n%COLORS.length];tidied=true}});
+  return x;
+}
+tidy(S);
+const MD=()=>S.md||(S.md={url:'',items:[],done:{},n:{},last:0,err:''});
+try{sel=localStorage.getItem('dd-c')}catch(e){}
+const course=id=>S.courses.find(c=>c.id===id);
+const ccode=c=>String(c?.moodle||'').replace(/^\d{4}\/\d{4}-\d+\s*/,'').trim();
+const courseForCat=cat=>S.courses.find(c=>lc(c.moodle||c.name)===lc(cat)||(c.alias||[]).some(a=>lc(a)===lc(cat)))||S.courses.find(c=>c.moodle&&nk(c.moodle)===nk(cat));
+/* ---------- persistence ---------- */
+let dbRef=null,writing=Promise.resolve(),saveT=null;
+function save(){S.upd=Date.now();try{localStorage.setItem('dd-state',JSON.stringify(S))}catch(e){}clearTimeout(saveT);saveT=setTimeout(push,700)}
+function push(){if(!dbRef)return;const body=JSON.parse(JSON.stringify(S));writing=writing.then(()=>dbRef.set(body)).catch(()=>{})}
+/* ---------- deadlines (own + Moodle) ---------- */
+function deadlines(now){
+  const r=[];
+  for(const c of S.courses)for(const t of c.topics)for(const i of t.items)if(i.kind==='task'&&!i.done&&i.due)r.push({text:i.text,color:c.color,cname:ccode(c)||c.name,ms:parseDue(i.due)-now,due:parseDue(i.due),cid:c.id,ref:i});
+  const md=MD();
+  for(const m of md.items){if(md.done[m.uid]||m.due<now-DAY||/attendance|yoklama/i.test(m.title)||/\s(opens|açılıyor|başlıyor|başlar)$/i.test(m.title))continue;const c=courseForCat(m.cat);r.push({text:m.title,color:c?.color||'#f98012',cname:ccode(c)||c?.name||m.cat,ms:m.due-now,due:new Date(m.due),cid:c?.id,md:m})}
+  return r.filter(x=>x.ms>-7*DAY).sort((a,b)=>a.ms-b.ms);
+}
+/* ---------- render ---------- */
+function render(){
+  const now=Date.now(),dl=deadlines(now);
+  const soon=dl.filter(x=>x.ms<3*DAY).length;
+  $('badge').textContent=soon?String(soon):'';
+  document.body.classList.toggle('open',isOpen);
+  if(!isOpen||document.querySelector('dialog[open]'))return;
+  const pb=$('pb'),st=pb.scrollTop;pb.classList.toggle('paper',view==='course'&&!!sel);
+  pb.innerHTML=view==='settings'?settingsHTML():mainHTML(now,dl);
+  pb.scrollTop=st;
+}
+function syncLine(){const md=MD();if(!md.url)return'';return syncing?'Moodle eşitleniyor…':md.err?`Moodle: ${md.err}`:md.last?`Moodle ${left(Date.now()-md.last).big>0&&Date.now()-md.last<MIN?'az önce':new Date(md.last).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} güncellendi`:''}
+function mainHTML(now,dl){
+  if(!S.courses.find(c=>c.id===sel)){sel=null;if(view==='course')view='main'}
+  try{localStorage.setItem('dd-c',sel||'')}catch(e){}
+  return view==='course'&&sel?courseHTML(now):homeHTML(now,dl);
+}
+function homeHTML(now,dl){
+  const md=MD(),late=dl.filter(x=>x.ms<0).length;
+  let h='';
+  if(!md.url)h+=`<div class="banner">Moodle ödevlerin buraya gelsin mi? <button class="lnk" id="goSet2">Moodle’ı bağla</button></div>`;
+  if(widgetOffer)h+=`<div class="banner">Kenarda yüzsün mü? <button class="lnk" id="goWidget">Widget yap</button></div>`;
+  if(notifOffer)h+=`<div class="banner">Teslim yaklaşınca haber vereyim mi? <button class="lnk" id="notifOn">Bildirimleri aç</button></div>`;
+  h+=`<div class="idea" id="idea">${esc(ideaText)}</div>`;
+  h+=`<div class="lbl">Yaklaşan${late?` · <span style="color:var(--red)">${late} gecikmiş</span>`:''}${syncLine()?` · ${esc(syncLine())}`:''}</div>`;
+  h+=`<div class="strip">${dl.length?dl.slice(0,14).map(x=>{const l=left(x.ms),lv=x.ms<0?'hot':level(x.ms);return `<button class="card ${lv}" data-go="${esc(x.cid||'')}" title="${esc(fmtDate(x.due))}"><span class="big">${l.big}<small>${esc(l.small.split(' ')[0])}</small></span><span class="tx">${esc(x.text)}</span><span class="meta">${esc(x.cname)}</span></button>`}).join(''):'<div class="none">Yaklaşan teslim yok.</div>'}</div>`;
+  h+=`<div class="lbl">Derslerim</div><ul class="clist">${S.courses.map(c=>{const open=c.topics.reduce((n,t)=>n+t.items.filter(i=>i.kind==='task'&&!i.done).length,0)+md.items.filter(m=>!md.done[m.uid]&&m.due>now&&courseForCat(m.cat)===c).length;return `<li><button data-c="${c.id}" style="--c:${esc(c.color)}"><span class="dot"></span>${ccode(c)?`<span class="cd">${esc(ccode(c))}</span>`:""}<span class="nm">${esc(c.name)}</span><span class="ct">${open||''}</span></button></li>`}).join('')}</ul><button class="lnk" id="addCourse">+ Ders ekle</button>`;
+  h+=`<div class="ibar"><input type="text" id="ideaQ" placeholder="Claude’a sor…"><button class="btn" id="ideaAsk">Sor</button></div>`;
+  return h;
+}
+function courseHTML(now){
+  const c=course(sel),md=MD();
+  let h=`<div class="chead"><button class="lnk" id="back">←</button><h2>${ccode(c)?`<span class="code">${esc(ccode(c))}</span><br>`:""}${esc(c.name)}</h2><button class="lnk" id="renC">Düzenle</button></div>`;
+  const mds=md.items.filter(m=>courseForCat(m.cat)===c&&m.due>now-2*DAY&&!/attendance|yoklama/i.test(m.title)&&!/\s(opens|açılıyor|başlıyor|başlar)$/i.test(m.title)).sort((a,b)=>a.due-b.due);
+  if(mds.length)h+=`<details class="sec" open style="--c:var(--pink)"><summary>Moodle ödevleri<span class="n">${mds.filter(m=>!md.done[m.uid]).length}</span></summary><div class="secb">${mds.map(m=>mdRow(m,now)).join('')}</div></details>`;
+  let openT={};try{openT=JSON.parse(localStorage.getItem('dd-open')||'{}')}catch(e){}
+  h+=c.topics.map((t,ix)=>{
+    const items=[...t.items].sort((a,b)=>(a.kind===b.kind?0:a.kind==='task'?-1:1)||(a.done-b.done)||((parseDue(a.due)||Infinity)-(parseDue(b.due)||Infinity))||(b.at-a.at));
+    const isO=openT[t.id]??(ix===0&&!mds.length);
+    return `<details class="sec" style="--c:${esc(c.color)}" data-sec="${t.id}" ${isO?'open':''}><summary>${esc(t.name)}<span class="n">${t.items.length||''}</span></summary><div class="secb">${items.map(i=>itemRow(i,c,t,now)).join('')}
+    <form class="qa" data-qa="${t.id}"><div class="seg"><button type="button" data-k="task" class="${kind==='task'?'on':''}">Görev</button><button type="button" data-k="note" class="${kind==='note'?'on':''}">Not</button></div><input type="text" name="tx" placeholder="${kind==='task'?'Görev ekle…':'Not ekle…'}" autocomplete="off"><button class="btn">Ekle</button>${kind==='task'?'<input class="due" type="datetime-local" name="due" aria-label="Son tarih">':''}</form>
+    <div class="secact"><button class="lnk" data-rent="${t.id}">Adlandır</button><button class="lnk" data-delt="${t.id}">Sil</button></div></div></details>`}).join('');
+  h+=`<button class="lnk" id="addTopic">+ Bölüm ekle</button> <button class="lnk" id="delC" style="float:right;color:var(--mute)">Dersi sil</button>`;
+  return h;
+}
+function itemRow(i,c,t,now){
+  const due=parseDue(i.due),ms=due?due-now:null,k=`${c.id}|${t.id}|${i.id}`;
+  return `<div class="item ${i.kind}${i.done?' done':''}">${i.kind==='task'?`<input type="checkbox" data-done="${k}" ${i.done?'checked':''} aria-label="Tamamlandı">`:'<span aria-hidden="true" style="color:var(--pink2);font-weight:900">✎</span>'}<div><div class="tx" data-edit="${k}">${esc(i.text)}</div>${due&&!i.done?`<div class="sub" title="${esc(fmtDate(due))}"><span class="pill ${ms<0?'hot':level(ms)}">${esc(left(ms).text)}</span></div>`:''}</div><div class="acts"><button data-edit="${k}" aria-label="Düzenle">✎</button><button data-del="${k}" aria-label="Sil">✕</button></div></div>`;
+}
+function mdRow(m,now){
+  const done=!!MD().done[m.uid],ms=m.due-now,link=/^https:\/\//.test(m.url||'')?m.url:'';
+  return `<div class="item${done?' done':''}"><input type="checkbox" data-done="m|${esc(m.uid)}" ${done?'checked':''} aria-label="Tamamlandı"><div><div class="tx">${esc(m.title)}</div><div class="sub" title="${esc(fmtDate(new Date(m.due)))}">${done?'':`<span class="pill ${ms<0?'hot':level(ms)}">${esc(left(ms).text)}</span>`}${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Moodle’da aç</a>`:''}</div></div><span></span></div>`;
+}
+function settingsHTML(){
+  const md=MD();
+  const cats=[...new Set(md.items.map(m=>m.cat))];
+  return `<div class="set"><button class="sm" id="back">← Deftere dön</button>
+  <h3 style="margin-top:12px">Moodle bağlantısı</h3>
+  <p class="st" style="margin:0">Şifreni değil, Moodle’ın verdiği kişisel takvim bağlantısını kullanır. Bağlantı yalnızca senin hesabında saklanır; kimseyle paylaşma.</p>
+  <ol><li>Moodle’da <b>Takvim</b> sayfasını aç, en alttaki <b>Takvimi dışa aktar</b> düğmesine bas.</li><li><b>Etkinlikler:</b> “Derslerle ilgili etkinlikler”, <b>Zaman aralığı:</b> “Son 60 gün ve sonraki 60 gün” seç.</li><li><b>Takvim URL’sini al</b> de, çıkan bağlantıyı kopyala ve aşağı yapıştır.</li></ol>
+  <input type="url" id="mdUrl" placeholder="https://moodle.okulun.edu.tr/calendar/export_execute.php?…" value="${esc(md.url)}">
+  <div class="row"><button class="btn" id="mdSync">Kaydet ve şimdi eşitle</button>${md.url?'<button class="sm" id="mdOff">Bağlantıyı kaldır</button>':''}</div>
+  <p class="st" id="mdSt">${syncing?'Eşitleniyor…':md.err?esc(md.err):md.last?`Son eşitleme: ${esc(fmtDate(new Date(md.last)))} · ${md.items.length} etkinlik`:'Henüz eşitlenmedi.'}</p>
+  <p class="st">Masaüstü uygulamasında defter Moodle’ı <b>her 15 dakikada bir</b> ve her açtığında kendiliğinden yeniler; Moodle’da eklenen, değişen ya da kaldırılan ödevler buraya da yansır. İlk eşitlemede uygulama “tam erişim” izni ister: bu, bağlantıyı Windows’un kendi curl aracıyla indirmek için gerekli.</p>
+  <p class="st">Tarayıcıdaysan Moodle’daki <b>Dışa aktar</b> düğmesiyle inen .ics dosyasını seçebilirsin:</p>
+  <input type="file" id="mdFile" accept=".ics,text/calendar">
+  ${cats.length?`<hr><h3>Moodle dersleri</h3><p class="st">Her Moodle dersi defterde bir derse bağlı. Adını ders sekmesindeki “Düzenle” ile değiştirebilirsin.</p><ul style="padding-left:20px;margin:6px 0">${cats.map(ct=>`<li>${esc(ct)} → <b>${esc(courseForCat(ct)?.name||'(bağlı değil)')}</b></li>`).join('')}</ul>`:''}
+  <hr><h3>Görünüm</h3>
+  <div class="row">${widget?'<button class="sm" id="toWindow">Normal pencereye dön</button>':desk?.window?'<button class="sm" id="goWidget">Yüzen widget yap</button>':'<span class="st">Yüzen widget masaüstü uygulamasında çalışır.</span>'}${desk?.notification?'<button class="sm" id="notifOn">Bildirim izinleri</button>':''}</div>
+  </div>`;
+}
+/* ---------- open / close ---------- */
+let passing=null;
+function clickThrough(on){if(!widget||passing===on)return;passing=on;desk.window.setIgnoreMouseEvents(on,on?{forward:true}:undefined).catch(()=>{})}
+async function setOpen(v){
+  isOpen=v;
+  if(widget){clickThrough(!v)}
+  else if(desk?.window){const sz=v?{width:470,height:730}:{width:150,height:160};
+    try{await desk.window.place({anchor:'top_right',margin:24,...sz})}catch(e){}}
+  render();
+  if(v&&Date.now()-(MD().last||0)>5*MIN)syncMoodle(false);
+}
+/* ---------- dialogs ---------- */
+function dialog(title,fields,okText='Kaydet',danger=false){
+  return new Promise(res=>{
+    $('dT').textContent=title;
+    $('dBody').innerHTML=fields.map((f,n)=>`<label for="df${n}">${esc(f.label)}</label>`+(f.type==='textarea'?`<textarea id="df${n}">${esc(f.value)}</textarea>`:f.type==='color'?`<div style="display:flex;gap:6px;flex-wrap:wrap" id="df${n}">${COLORS.map(cl=>`<button type="button" data-col="${cl}" aria-label="Renk" style="width:34px;height:34px;border-radius:50%;border:3px solid ${cl===f.value?'var(--ink)':'transparent'};background:${cl}"></button>`).join('')}</div>`:`<input id="df${n}" type="${f.type||'text'}" value="${esc(f.value)}">`)+(f.hint?`<div style="font-size:12.5px;color:var(--mute)">${esc(f.hint)}</div>`:'')).join('');
+    let col=fields.find(f=>f.type==='color')?.value;
+    $('dBody').onclick=e=>{const b=e.target.closest('[data-col]');if(!b)return;col=b.dataset.col;for(const x of $('dBody').querySelectorAll('[data-col]'))x.style.borderColor=x===b?'var(--ink)':'transparent'};
+    $('dOk').textContent=okText;$('dOk').className='btn'+(danger?' red':'');
+    const d=$('dlg');const done=v=>{d.onclose=null;res(v);setTimeout(render,0)};
+    $('dNo').onclick=()=>{d.close();done(null)};
+    d.onclose=()=>done(d.returnValue==='ok'?fields.map((f,n)=>f.type==='color'?col:$('df'+n)?.value??''):null);
+    d.returnValue='';try{d.showModal()}catch(e){d.setAttribute('open','')}
+    $('df0')?.focus?.();
+  });
+}
+function toast(t,undo=true){$('toastT').textContent=t;$('undo').hidden=!undo;$('toast').classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.remove('show'),5000)}
+const snap=()=>JSON.stringify(S);
+function find(k){const[ci,ti,ii]=k.split('|');const c=course(ci),t=c?.topics.find(x=>x.id===ti);return{c,t,i:t?.items.find(x=>x.id===ii)}}
+/* ---------- events ---------- */
+document.addEventListener('toggle',e=>{const s=e.target.dataset?.sec;if(!s)return;try{const o=JSON.parse(localStorage.getItem('dd-open')||'{}');o[s]=e.target.open;localStorage.setItem('dd-open',JSON.stringify(o))}catch(x){}},true);
+document.addEventListener('click',async e=>{
+  const el=e.target.closest('button,[data-edit],input[type=checkbox]');if(!el)return;
+  const d=el.dataset;
+  if(el.id==='mini'){if(desk?.window&&!widget&&localStorage.getItem('dd-mode')!=='window'){if(await goWidget())return}setOpen(true);return}
+  if(d.c){sel=d.c;view='course';render();$('pb').scrollTop=0;return}
+  if(d.go!==undefined){if(d.go){sel=d.go;view='course'}render();$('pb').scrollTop=0;return}
+  if(d.k){const f=el.closest('form'),v=f.tx.value,tid=f.dataset.qa;kind=d.k;render();const nf=document.querySelector(`[data-qa="${tid}"]`);if(nf){nf.tx.value=v;nf.tx.focus()}return}
+  if(d.done){if(d.done.startsWith('m|')){const u=d.done.slice(2);if(el.checked)MD().done[u]=true;else delete MD().done[u]}else{const{i}=find(d.done);if(i)i.done=el.checked}save();render();return}
+  if(d.del){const s=snap();const{t,i}=find(d.del);if(i){t.items=t.items.filter(x=>x!==i);undoSnap=s;save();render();toast('Silindi')}return}
+  if(d.edit){const{i}=find(d.edit);if(!i)return;const f=[{label:i.kind==='task'?'Görev':'Not',type:'textarea',value:i.text}];if(i.kind==='task')f.push({label:'Son tarih (boş bırakabilirsin)',type:'datetime-local',value:i.due});
+    const r=await dialog(i.kind==='task'?'Görevi düzenle':'Notu düzenle',f);if(!r||!r[0].trim())return;i.text=r[0].trim();if(i.kind==='task'&&r[1]!==i.due){i.due=r[1];i.n=[]}save();render();return}
+  if(d.rent){const t=course(sel)?.topics.find(x=>x.id===d.rent);if(!t)return;const r=await dialog('Bölümü adlandır',[{label:'Bölüm adı',value:t.name}]);if(!r||!r[0].trim())return;t.name=r[0].trim();save();render();return}
+  if(d.delt){const c=course(sel),t=c?.topics.find(x=>x.id===d.delt);if(!t)return;const r=await dialog(`“${t.name}” bölümü ve notları silinsin mi?`,[],'Sil',true);if(!r)return;undoSnap=snap();c.topics=c.topics.filter(x=>x!==t);save();render();toast('Bölüm silindi');return}
+  switch(el.id){
+    case 'close':setOpen(false);break;
+    case 'goSet':case 'goSet2':view='settings';render();$('pb').scrollTop=0;break;
+    case 'back':view='main';render();$('pb').scrollTop=0;break;
+    case 'goIdea':view='main';idea('Son tarihlere ve kalan sürelere göre şu an neye öncelik vermeliyim? En acil 3 işi kısa gerekçesiyle sırala, sonra önümüzdeki 3 gün için kısa bir çalışma planı ve 2 pratik çalışma önerisi ver.');break;
+    case 'ideaAsk':{const v=$('ideaQ').value.trim();if(v)idea(v);break}
+    case 'addCourse':{const r=await dialog('Yeni ders',[{label:'Ders adı',value:''},{label:'Moodle’daki kısa adı (isteğe bağlı)',value:'',hint:'Moodle ödevleri bu ada göre bu derse gelir.'},{label:'Sekme rengi',type:'color',value:COLORS[S.courses.length%COLORS.length]}],'Ekle');if(!r||!r[0].trim())return;
+      const c={id:uid(),name:r[0].trim(),moodle:r[1].trim(),color:r[2],topics:[{id:uid(),name:'Genel',items:[]}]};S.courses.push(c);sel=c.id;view='course';save();render();break}
+    case 'addTopic':{const c=course(sel);if(!c)return;const r=await dialog('Yeni bölüm',[{label:'Bölüm (konu) adı',value:''}],'Ekle');if(!r||!r[0].trim())return;c.topics.push({id:uid(),name:r[0].trim(),items:[]});save();render();break}
+    case 'renC':{const c=course(sel);const r=await dialog('Dersi düzenle',[{label:'Ders adı',value:c.name},{label:'Moodle’daki kısa adı',value:c.moodle||'',hint:'Boş bırakırsan ders adıyla eşleşir.'},{label:'Sekme rengi',type:'color',value:c.color}]);if(!r||!r[0].trim())return;c.name=r[0].trim();c.moodle=r[1].trim();c.color=r[2];save();render();break}
+    case 'delC':{const c=course(sel);const r=await dialog(`“${c.name}” dersi ve tüm notları silinsin mi?`,[],'Sil',true);if(!r)return;undoSnap=snap();S.courses=S.courses.filter(x=>x!==c);save();render();toast('Ders silindi');break}
+    case 'undo':if(undoSnap){S=JSON.parse(undoSnap);undoSnap=null;save();render();$('toast').classList.remove('show')}break;
+    case 'clearSample':undoSnap=snap();S={upd:0,courses:[],sample:false,md:S.md};save();render();toast('Örnekler silindi');break;
+    case 'mdSync':{const u=$('mdUrl').value.trim();if(!/^https:\/\/[^\s"'<>]+$/.test(u)){$('mdSt').textContent='Bağlantı https:// ile başlamalı.';return}const md=MD();if(md.url!==u){md.url=u;md.n={}}save();syncMoodle(true);break}
+    case 'mdOff':{const md=MD();md.url='';md.items=[];md.err='';md.last=0;save();render();toast('Moodle bağlantısı kaldırıldı',false);break}
+    case 'notifOn':enableNotif();break;
+    case 'goWidget':goWidget();break;
+    case 'toWindow':try{localStorage.setItem('dd-mode','window')}catch(x){}desk.window.setOptions({width:BIG.width,height:BIG.height}).catch(()=>{});break;
+  }
+});
+document.addEventListener('submit',e=>{
+  const f=e.target;if(!f.dataset.qa)return;e.preventDefault();
+  const text=f.tx.value.trim();if(!text)return;
+  const t=course(sel)?.topics.find(x=>x.id===f.dataset.qa);if(!t)return;
+  t.items.push({id:uid(),kind,text,due:kind==='task'?(f.due?.value||''):'',done:false,n:[],at:Date.now()});
+  save();render();document.querySelector(`[data-qa="${t.id}"]`)?.tx.focus();
+});
+document.addEventListener('change',e=>{if(e.target.id==='mdFile'&&e.target.files[0])e.target.files[0].text().then(applyIcs)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ideaQ'){const v=e.target.value.trim();if(v)idea(v)}if(e.key==='Escape'&&isOpen&&!document.querySelector('dialog[open]'))setOpen(false)});
+document.addEventListener('wheel',e=>{const st=e.target.closest?.('.strip');if(st&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){st.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
+/* ---------- Moodle (iCal) ---------- */
+function parseIcs(text){
+  const lines=text.replace(/\r?\n[ \t]/g,'').split(/\r?\n/);
+  const un=s=>s.replace(/\\n/gi,'\n').replace(/\\([,;\\])/g,'$1');
+  const out=[];let ev=null;
+  for(const ln of lines){
+    if(ln==='BEGIN:VEVENT'){ev={};continue}
+    if(ln==='END:VEVENT'){if(ev)out.push(ev);ev=null;continue}
+    if(!ev)continue;const ix=ln.indexOf(':');if(ix<0)continue;
+    const key=ln.slice(0,ix).split(';')[0].toUpperCase(),val=ln.slice(ix+1);
+    if(['UID','SUMMARY','DTSTART','CATEGORIES','DESCRIPTION','URL'].includes(key))ev[key]=un(val);
+  }
+  const dt=v=>{const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v||'');if(!m)return null;const[,y,mo,d,h,mi,s,z]=m;if(!h)return new Date(+y,mo-1,+d,23,59).getTime();return z?Date.UTC(+y,mo-1,+d,+h,+mi,+(s||0)):new Date(+y,mo-1,+d,+h,+mi).getTime()};
+  return out.map(e=>{const urlM=(e.URL||e.DESCRIPTION||'').match(/https:\/\/[^\s"'<>]+/);
+    return{uid:e.UID||uid(),title:(e.SUMMARY||'Moodle etkinliği').trim(),cat:(e.CATEGORIES||'Moodle').split(',')[0].trim(),due:dt(e.DTSTART),url:urlM?urlM[0]:''}}).filter(e=>e.due&&!/attendance|yoklama/i.test(e.title)&&!/\s(opens|açılıyor|başlıyor|başlar)$/i.test(e.title)).map(e=>({...e,title:e.title.replace(/\s+(closes|is due|due|kapanıyor|bitiyor|son teslim)$/i,'')}));
+}
+function applyIcs(text){
+  const md=MD();
+  if(!/BEGIN:VCALENDAR/.test(text)){md.err='Bu bir Moodle takvimi gibi görünmüyor; bağlantıyı kontrol et.';render();return}
+  const evs=parseIcs(text);let added=0;
+  for(const e of evs)if(e.cat!=='Moodle'&&!courseForCat(e.cat)){S.courses.push({id:uid(),name:e.cat,moodle:e.cat,color:COLORS[S.courses.length%COLORS.length],topics:[{id:uid(),name:'Genel',items:[]}]});added++}
+  const before=JSON.stringify(md.items);
+  md.items=evs;md.last=Date.now();md.err='';
+  for(const k of Object.keys(md.done))if(!evs.some(e=>e.uid===k))delete md.done[k];
+  if(before!==JSON.stringify(evs)||added)toast(`Moodle güncellendi: ${evs.length} etkinlik${added?`, ${added} yeni ders`:''}`,false);
+  save();render();
+}
+async function syncMoodle(fromClick){
+  const md=MD();
+  if(!md.url||syncing)return;
+  if(!desk?.childProcess){if(fromClick){md.err='Bağlantıyla otomatik eşitleme masaüstü uygulamasında çalışır. Tarayıcıda .ics dosyasını seçebilirsin.';render()}return}
+  if(!fromClick){let s='prompt';try{s=await desk.permissions.state('full-access')}catch(e){}if(s!=='granted')return}
+  syncing=true;render();
+  const fail=m=>{syncing=false;md.err=m;save();render()};
+  try{
+    const plat=await desk.os.platform();
+    const p=desk.childProcess.spawn(plat==='win32'?'curl.exe':'curl',['-sSL','--max-time','25',md.url]);
+    let out='',err='';p.stdout.on('data',c=>out+=c);p.stderr.on('data',c=>err+=c);
+    p.on('error',e=>fail('Eşitlenemedi: '+String(e.message||'izin verilmedi').slice(0,100)));
+    p.on('close',code=>{if(code===0){syncing=false;applyIcs(out)}else fail('Moodle’a ulaşılamadı, internetini ya da bağlantıyı kontrol et.')});
+  }catch(e){fail('Eşitlenemedi: '+String(e.message||'').slice(0,100))}
+}
+/* ---------- ideas ---------- */
+let sample=null,busy=null;
+function context(){
+  const now=Date.now();
+  return S.courses.map(c=>`DERS: ${c.name}\n`+c.topics.map(t=>`  BÖLÜM: ${t.name}\n`+t.items.map(i=>i.kind==='task'?`    - [${i.done?'x':' '}] ${i.text}${i.due&&!i.done?` (son tarih ${fmtDate(parseDue(i.due))}, ${left(parseDue(i.due)-now).text})`:''}`:`    • not: ${i.text.slice(0,160)}`).join('\n')).join('\n')).join('\n')+
+    '\nMOODLE ÖDEVLERİ:\n'+deadlines(now).filter(x=>x.md).map(x=>`  - ${x.text} (${x.cname}, ${fmtDate(x.due)}, ${left(x.ms).text})`).join('\n');
+}
+async function idea(ask){
+  if(!isOpen)await setOpen(true);
+  if(!sample){ideaText='Fikirler, defter Claude içinde ya da masaüstü uygulamasında açıkken çalışır.';render();return}
+  busy?.abort();busy=new AbortController();
+  ideaText='Düşünüyor…';render();$('pb').scrollTop=0;
+  const prompt=`Sen bir öğrencinin tatlı ve pratik çalışma koçusun. Türkçe, samimi ve kısa yaz. Başlık ya da tablo kullanma; kısa paragraflar ve "-" ile başlayan maddeler. En fazla 170 kelime.\nBugün: ${new Date().toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'})}\n\nDefter:\n${context()}\n\nİstek: ${ask}`;
+  try{const r=await sample(prompt,{signal:busy.signal,onText:({text})=>{ideaText=text;const el=$('idea');if(el)el.textContent=text}});ideaText=r.text}
+  catch(err){if(err?.name==='AbortError')return;ideaText=err?.code==='rate_limited'?'Biraz fazla soruldu, bir dakika sonra tekrar dene.':err?.code==='not_granted'?'Claude’a erişim izni verilmedi.':'Şu an fikir alınamadı, biraz sonra tekrar dene.'}
+  render();
+}
+/* ---------- desktop: widget, notifications ---------- */
+let desk=null,widgetOffer=false,notifOffer=false;
+function drawIcon(){
+  const cv=document.createElement('canvas');cv.width=cv.height=256;const g=cv.getContext('2d');
+  const rr=(x,y,w,h,r,f)=>{g.fillStyle=f;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+  rr(56,30,150,196,26,'#e58fb1');rr(48,24,150,196,26,'#f7c6d9');
+  g.fillStyle='#fff';g.beginPath();g.roundRect(80,110,96,60,16);g.fill();g.fillStyle='#e58fb1';g.beginPath();g.moveTo(128,160);g.bezierCurveTo(100,140,100,120,116,118);g.bezierCurveTo(124,117,128,124,128,128);g.bezierCurveTo(128,124,132,117,140,118);g.bezierCurveTo(156,120,156,140,128,160);g.fill();
+  
+  
+  g.strokeStyle='#fff';g.lineWidth=8;for(const y of[60,100,140,180]){g.beginPath();g.moveTo(36,y);g.lineTo(60,y);g.stroke()}
+  return cv.toDataURL('image/png');
+}
+async function goWidget(){
+  try{localStorage.removeItem('dd-mode')}catch(e){}
+  try{const r=await desk.permissions.request(['overlay']);if(r.overlay!=='granted'){if(r.overlay==='denied')desk.permissions.manage().catch(()=>{});return false}
+    const a=await desk.window.setOptions(OPTS);if(a.applied==='next_open'){toast('Defteri kapatıp yeniden aç',false);return true}return true}catch(e){return false}
+}
+async function enableNotif(){
+  try{const r=await desk.permissions.request(['notifications']);if(r.notifications==='denied')await desk.permissions.manage();notifOffer=r.notifications==='prompt';if(r.notifications==='granted')toast('Bildirimler açık',false)}catch(e){}
+  render();checkNotif();
+}
+async function checkNotif(){
+  if(!desk?.notification)return;
+  let ok='prompt';try{ok=await desk.permissions.state('notifications')}catch(e){}
+  if(ok!=='granted')return;
+  const now=Date.now();let changed=false;const md=MD();
+  for(const x of deadlines(now)){
+    const n=x.md?(md.n[x.md.uid]||[]):(x.ref.n||[]);
+    const hit=[['1g',DAY],['3s',3*HOUR],['0',0]].filter(([k,th])=>x.ms<=th&&!n.includes(k));
+    if(!hit.length)continue;
+    const nn=[...n,...hit.map(h=>h[0])];if(x.md)md.n[x.md.uid]=nn;else x.ref.n=nn;changed=true;
+    if(x.ms<-HOUR)continue;
+    const body=x.ms<=0?`Süre doldu: “${x.text}” (${x.cname})`:`“${x.text}” için ${left(x.ms).text} (${x.cname})`;
+    try{await desk.notification.show({body:body.slice(0,300)})}catch(e){break}
+  }
+  if(changed)save();
+}
+setInterval(()=>{const a=document.activeElement?.tagName;if(a!=='INPUT'&&a!=='TEXTAREA')render();checkNotif()},30000);
+setInterval(()=>syncMoodle(false),SYNC_EVERY);
+let imported=false;
+function maybeImport(db){
+  if(imported)return;imported=true;
+  db.doc('setup/moodle').get().then(sn=>{
+    if(!sn.exists)return;const v=sn.data();if(!v||!Array.isArray(v.courses)||(S.setupV||0)>=v.v)return;
+    for(const c of v.courses){const name=String(c.name||'').trim(),mo=String(c.moodle||'').trim();if(!name)continue;
+      if(!courseForCat(mo)&&!S.courses.some(x=>lc(x.name)===lc(name)))S.courses.push({id:uid(),name,moodle:mo,color:COLORS[S.courses.length%COLORS.length],topics:[{id:uid(),name:'Genel',items:[]}]})}
+    const md=MD();
+    if(!md.url&&Array.isArray(v.events)){md.items=v.events.map(e=>({uid:String(e.uid),title:String(e.title),cat:String(e.cat),due:+e.due,url:''})).filter(e=>e.due);md.last=+v.at||Date.now()}
+    S.setupV=v.v;save();render();toast('Moodle derslerin eklendi',false);
+  }).catch(()=>{});
+}
+/* ---------- boot ---------- */
+if(tidied)save();
+render();
+(async()=>{
+  const w=window.claude;if(!w?.use){setOpen(true);return}
+  w.use('sample').then(s=>{sample=s});
+  w.use('desktop').then(async d=>{
+    desk=d;
+    if(!d?.window){setOpen(true);const st=await d?.install?.state().catch(()=>'unavailable');const b=$('install');
+      if(st==='available'||(st==='installed'&&d.install.open)){b.hidden=false;b.textContent=st==='installed'?'Masaüstü uygulamasını aç':'Masaüstüne kur';b.onclick=()=>d.install[st==='installed'?'open':'request']().catch(()=>{})}
+      return}
+    d.app?.dock?.setIcon(drawIcon()).catch(()=>{});
+    let pm={};try{pm=await d.permissions.state()}catch(e){}
+    let mode='';try{mode=localStorage.getItem('dd-mode')||''}catch(e){}
+    if(pm.overlay==='granted'&&mode!=='window'){
+      try{const g=await d.window.getOptions();const a=g.applied||{};
+        if(a.frame!==false||!a.transparent||!!a.alwaysOnTop||a.resizable!==false||a.roundedCorners!==false||a.width!==OPTS.width||a.height!==OPTS.height){const r=await d.window.setOptions(OPTS);if(r.reloading)return}
+        widget=true;document.body.classList.add('widget');document.documentElement.classList.add('widget');
+        await d.window.place({anchor:'top_right',margin:14,...BIG}).catch(()=>{});
+        const m=$('mini');m.addEventListener('mouseenter',()=>clickThrough(false));m.addEventListener('mouseleave',()=>{if(!isOpen)clickThrough(true)});
+        clickThrough(true);
+        window.addEventListener('blur',()=>{setTimeout(()=>{if(isOpen&&!document.hasFocus()&&!document.querySelector('dialog[open]'))setOpen(false)},250)});
+      }catch(e){}
+    }else{widgetOffer=false;document.body.classList.add('app');d.window.place({anchor:'top_right',margin:24,width:150,height:160}).catch(()=>{});isOpen=false}
+    notifOffer=pm.notifications==='prompt';
+    render();checkNotif();syncMoodle(false);
+  });
+  try{
+    const[db,user]=await Promise.all([w.use('db'),w.use('user')]);if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    dbRef=db.collection('data/users/'+id).doc('defter');
+    let first=true;
+    dbRef.onSnapshot(s=>{
+      if(s.metadata.fromCache&&first)return;
+      if(s.exists){const v=s.data();
+        if(v&&Array.isArray(v.courses)&&!s.metadata.hasPendingWrites&&(v.upd||0)>(S.upd||0)){tidied=false;S=tidy(JSON.parse(JSON.stringify(v)));if(tidied)save();try{localStorage.setItem('dd-state',JSON.stringify(S))}catch(e){}render()}
+        else if(first&&(S.upd||0)>(v?.upd||0))push();
+      }else if(first)push();
+      if(first)maybeImport(db);
+      first=false;
+    },()=>maybeImport(db));
+  }catch(e){}
+})();
+}
+</script>
+</body>
+</html>

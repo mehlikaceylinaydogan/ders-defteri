@@ -1,0 +1,8 @@
+bekle 10
+foto 1-kapali
+tikla 44 49
+bekle 4
+foto 2-acik
+tikla 122 34
+bekle 3
+foto 3-ayarlar

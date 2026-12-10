@@ -131,3 +131,68 @@ test("cards never exceed the strip budget", () => {
   assert.equal(Model.cardCount(new Array(40)), Model.MAX_CARDS)
   assert.equal(Model.cardCount([]), 0)
 })
+
+test("handed-in homework leaves the strip, the badge and the count", () => {
+  const s = state({
+    settings: { moodleUrl: "", bob: true, scale: 1, moodleKey: "k" },
+    moodle: {
+      items: [
+        { uid: "m1", id: "1", title: "Teslim edilen", due: NOW + H, code: "TR 215.01", sent: true },
+        { uid: "m2", id: "2", title: "Bekleyen", due: NOW + H, code: "TR 215.01", sent: false }
+      ],
+      done: {}, syncedAt: 0, error: ""
+    }
+  })
+  assert.deepEqual(Model.deadlines(s, NOW).map((entry) => entry.text), ["Bekleyen"])
+  assert.equal(Model.badgeCount(s, NOW), 1)
+  assert.equal(Model.openCount(s, s.courses[0], NOW), 1)
+  // The course page still shows it, marked as handed in.
+  const rows = Model.moodleOf(s, s.courses[0], NOW)
+  assert.deepEqual(rows.map((row) => [row.title, row.sent]), [["Teslim edilen", true], ["Bekleyen", false]])
+})
+
+test("a theme name that means nothing falls back to pink", () => {
+  assert.equal(Model.themeName("lila"), "lila")
+  assert.equal(Model.themeName("turkuaz"), "pembe")
+  assert.equal(Model.themeName(undefined), "pembe")
+  assert.equal(Model.theme("mavi").berry, "#4a78b2")
+  assert.equal(Model.themeLabel("sari", "en"), "Yellow")
+  assert.equal(Model.themeLabel("sari", "tr"), "Sarı")
+  assert.equal(Model.THEME_NAMES.length, 5)
+})
+
+test("the same rules speak English when asked", () => {
+  assert.equal(Model.remaining(40 * 60000, "en").text, "40 min left")
+  assert.equal(Model.remaining(2 * D + 4 * H, "en").text, "2 d left")
+  assert.equal(Model.remaining(-3 * H, "en").text, "3 h overdue")
+  assert.equal(Model.formatDue(new Date("2026-12-06T09:05:00").getTime(), "en"), "Sun 6 Dec, 09:05")
+  assert.equal(Model.summary(state(), NOW, "en"), "Nothing due soon")
+  assert.equal(Model.summary(state(), NOW), "Yaklaşan teslim yok")
+  assert.equal(Model.t("en").title, "My notebook")
+  assert.equal(Model.t("xx").title, "Defterim")
+})
+
+test("Moodle errors are codes the frontend words itself", () => {
+  assert.match(Model.errorText("oldLink", "tr"), /giriş sayfası/)
+  assert.match(Model.errorText("oldLink", "en"), /login page/)
+  assert.equal(Model.errorText("", "en"), "")
+  assert.equal(Model.errorText("tanimsiz", "en"), "tanimsiz")
+  assert.equal(Model.fill("Moodle %1 · %2", [3, "x"]), "Moodle 3 · x")
+})
+
+test("parseState keeps the new settings and the timeline fields", () => {
+  const s = Model.parseState({
+    settings: { theme: "yesil", lang: "en", moodleKey: "abc" },
+    moodle: { act: ["1", "2"], actFrom: 5, actTo: 9, seen: { "1": 7 }, keyError: "" }
+  })
+  assert.equal(s.settings.theme, "yesil")
+  assert.equal(s.settings.lang, "en")
+  assert.equal(s.settings.moodleKey, "abc")
+  assert.deepEqual(s.moodle.act, ["1", "2"])
+  assert.equal(s.moodle.actTo, 9)
+  assert.equal(s.moodle.seen["1"], 7)
+  const broken = Model.parseState({ settings: { theme: 9, lang: "de" }, moodle: { act: "x" } })
+  assert.equal(broken.settings.theme, "pembe")
+  assert.equal(broken.settings.lang, "tr")
+  assert.equal(broken.moodle.act, null)
+})

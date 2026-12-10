@@ -39,7 +39,12 @@ function pngSize(file) {
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "defter-render-"))
 const shotPath = path.join(tmp, "shot.png")
-const outPath = path.join(repo, panel ? "preview-panel.png" : "preview.png")
+const outPath = path.resolve(
+  process.env.DD_OUT || path.join(repo, panel ? "preview-panel.png" : "preview.png"))
+// The default preview stays the pink Turkish notebook; these let a check draw
+// another theme or language without touching the file the README shows.
+const FIXTURE_LANG = process.env.DD_LANG || "tr"
+const FIXTURE_THEME = process.env.DD_THEME || "pembe"
 
 function stateFixture(now) {
   const H = 3600000
@@ -47,7 +52,10 @@ function stateFixture(now) {
   return {
     version: 2,
     updatedAt: now,
-    settings: { moodleUrl: "https://moodle.example/calendar/export.php", bob: true, scale: 1 },
+    settings: {
+      moodleUrl: "https://moodle.example/calendar/export.php", bob: true, scale: 1,
+      theme: FIXTURE_THEME, lang: FIXTURE_LANG, moodleKey: ""
+    },
     courses: [
       {
         id: "c1", name: "Technical Translation", code: "TR 215.01", color: "#b9557f",
@@ -73,7 +81,8 @@ function stateFixture(now) {
         { uid: "m1", title: "Essay draft", due: now + 5 * H, code: "ENGL105.02" },
         { uid: "m2", title: "Quiz: belirsiz integral", due: now + 3 * D + 4 * H, code: "SPA 201.01" },
         { uid: "m3", title: "Kompozisyon: gazel incelemesi", due: now + 9 * D, code: "TR 407.01" },
-        { uid: "m4", title: "Laboratuvar raporu", due: now - 2 * H, code: "TR 215.01" }
+        { uid: "m4", title: "Laboratuvar raporu", due: now - 2 * H, code: "TR 215.01" },
+        { uid: "m5", id: "5", title: "Terim listesi taslağı", due: now + 4 * D, code: "TR 215.01", act: true, sent: true }
       ],
       done: {},
       syncedAt: now - 7 * 60000,

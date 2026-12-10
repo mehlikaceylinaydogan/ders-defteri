@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "id": "semihmutlu.ders-defteri",
   "name": "Ders Defteri",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": "Mehlika Ceylin Aydoğan, Semih Mutlu",
   "license": "MIT",
   "homepage": "https://github.com/mehlikaceylinaydogan/ders-defteri",
-  "description": "Moodle teslimleri, ders notları ve geri sayım: köşede pembe bir defter.",
+  "description": "Moodle teslimleri, ders notları ve geri sayım: köşede bir defter. Beş renk teması, TR/EN arayüz.",
   "kinds": ["bar-widget"],
   "entryPoints": {
     "barWidget": "BarWidget.qml"

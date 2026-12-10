@@ -10,7 +10,10 @@ through this CLI so the rules live in one tested place.
     dd.py state                      print state (created on first run)
     dd.py sync                       fetch the Moodle calendar, merge it
     dd.py set moodleUrl <url>        settings: Moodle iCal URL
+    dd.py set moodleKey <key>        settings: Moodle mobile service key
     dd.py set bob <true|false>       settings: notebook sways
+    dd.py set theme <name>           settings: pembe|mavi|yesil|sari|lila
+    dd.py set lang <tr|en>           settings: interface language
     dd.py item add --course ID --kind note|task --text T [--due MS]
     dd.py item text --course ID --item ID --text T
     dd.py item toggle --course ID --item ID
@@ -35,6 +38,7 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -44,6 +48,13 @@ MAX_EVENTS = 400
 MAX_ITEMS = 600
 MAX_TEXT = 400
 KEEP_PAST_MS = 30 * 86400 * 1000
+ACTION_WINDOW_S = 7 * 86400
+ACTION_KEEP_MS = 120 * 86400 * 1000
+
+# Same names the Rainmeter skin offers, so one word means one palette or one
+# interface language on every platform.
+THEMES = ["pembe", "mavi", "yesil", "sari", "lila"]
+LANGS = ["tr", "en"]
 
 PALETTE = [
     "#e58fb1", "#c97b9b", "#f2a7c3", "#b9557f",
@@ -65,6 +76,10 @@ CODE_PREFIX = re.compile(r"^\d{4}/\d{4}-\d+\s*")
 HIDDEN = re.compile(r"attendance|yoklama", re.I)
 OPENS = re.compile(r"\s(opens|açılıyor|başlıyor|başlar)$", re.I)
 SUFFIXES = [re.compile(r"\scloses$", re.I), re.compile(r"\sis due$", re.I), re.compile(r"\sdue$", re.I)]
+# The dashboard timeline only lists work still to hand in, so a calendar event
+# whose title carries one of these words is a real assignment.
+ACT = re.compile(r"\s(closes|is due|due|kapanıyor|bitiyor|son teslim)$", re.I)
+EVENT_ID = re.compile(r"^\s*(\d+)@")
 
 
 # --------------------------------------------------------------- locations
@@ -111,9 +126,18 @@ def default_state() -> dict:
     return {
         "version": SCHEMA,
         "updatedAt": now_ms(),
-        "settings": {"moodleUrl": "", "bob": True, "scale": 1.0},
+        "settings": {
+            "moodleUrl": "", "moodleKey": "", "bob": True, "scale": 1.0,
+            "theme": "pembe", "lang": "tr",
+        },
         "courses": courses,
-        "moodle": {"items": [], "done": {}, "syncedAt": 0, "error": ""},
+        "moodle": {
+            "items": [], "done": {}, "syncedAt": 0, "error": "",
+            # The optional key reads the dashboard timeline; `act` is the set
+            # of event ids still waiting there, `seen` keeps the ids that once
+            # were, so an id leaving `act` means "handed in".
+            "act": None, "actFrom": 0, "actTo": 0, "seen": {}, "keyError": "",
+        },
     }
 
 
@@ -128,8 +152,16 @@ def _clean_state(raw) -> dict:
     if not isinstance(settings, dict):
         settings = {}
     settings.setdefault("moodleUrl", "")
+    settings.setdefault("moodleKey", "")
     settings.setdefault("bob", True)
     settings.setdefault("scale", 1.0)
+    settings.setdefault("theme", "pembe")
+    settings.setdefault("lang", "tr")
+    if settings["theme"] not in THEMES:
+        settings["theme"] = "pembe"
+    if settings["lang"] not in LANGS:
+        settings["lang"] = "tr"
+    settings["moodleKey"] = str(settings.get("moodleKey") or "").strip()
     state["settings"] = settings
     moodle = state.get("moodle")
     if not isinstance(moodle, dict):
@@ -138,6 +170,11 @@ def _clean_state(raw) -> dict:
     moodle.setdefault("done", {})
     moodle.setdefault("syncedAt", 0)
     moodle.setdefault("error", "")
+    moodle.setdefault("act", None)
+    moodle.setdefault("actFrom", 0)
+    moodle.setdefault("actTo", 0)
+    moodle.setdefault("seen", {})
+    moodle.setdefault("keyError", "")
     state["moodle"] = moodle
     state["version"] = SCHEMA
     return state
@@ -227,12 +264,17 @@ def unfold(raw: str) -> list:
     return body.split("\n")
 
 
-def unescape(value: str) -> str:
+def text_of(value: str) -> str:
+    """An ICS text value with escapes resolved, wording intact."""
     out = value.replace("\\n", " ").replace("\\N", " ")
     out = re.sub(r"\\([,;\\])", r"\1", out)
-    for pattern in SUFFIXES:
-        out = pattern.sub("", out)
     return " ".join(out.split()).strip()
+
+
+def strip_suffix(title: str) -> str:
+    for pattern in SUFFIXES:
+        title = pattern.sub("", title)
+    return title.strip()
 
 
 def field(block: str, key: str):
@@ -270,11 +312,11 @@ def course_code(category: str) -> str:
 
 
 def parse_ics(raw: str) -> list:
-    """VEVENT blocks -> [{uid, title, due, code}], with the skin's rules."""
+    """VEVENT blocks -> [{uid, id, act, title, due, code}], with the skin's rules."""
     raw = "\n".join(unfold(raw))
     events = []
     for block in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", raw, re.S):
-        title = unescape(field(block, "SUMMARY") or "Moodle")
+        title = text_of(field(block, "SUMMARY") or "Moodle")
         if not title:
             continue
         due = parse_due(field(block, "DTSTART"))
@@ -282,26 +324,37 @@ def parse_ics(raw: str) -> list:
             continue
         if HIDDEN.search(title) or OPENS.search(title):
             continue
+        # Remembered before stripping: "… is due" marks a real assignment in
+        # the dashboard timeline.
+        act = bool(ACT.search(title))
         code = course_code(field(block, "CATEGORIES") or "")
         uid = (field(block, "UID") or "").strip()
         if not uid:
             uid = hashlib.sha1(f"{title}{due}{code}".encode()).hexdigest()[:16]
-        events.append({"uid": uid[:120], "title": title[:MAX_TEXT], "due": due, "code": code[:60]})
+        found = EVENT_ID.match(uid)
+        events.append({
+            "uid": uid[:120],
+            "id": found.group(1) if found else "",
+            "act": act,
+            "title": strip_suffix(title)[:MAX_TEXT],
+            "due": due,
+            "code": code[:60],
+        })
         if len(events) >= MAX_EVENTS:
             break
     events.sort(key=lambda e: e["due"])
     return events
 
 
-# Same words the Rainmeter widget shows, so her two notebooks never disagree
-# about the same broken link. Txt* in rainmeter/DersDefteri/DersDefteri.ini.
-TXT_NO_URL = "Moodle takvim bağlantını eklemek için Ayarlar'a dokun."
-TXT_BAD_LINK = ("Bu bağlantı Moodle takvim bağlantısı değil. Ayarlar'dan "
-                "export_execute.php içeren bağlantıyı yapıştır.")
-TXT_OLD_LINK = ("Moodle takvim yerine giriş sayfası döndü: bağlantı eski ya da eksik. "
-                "Moodle'dan yeni takvim bağlantısı al.")
-TXT_NO_ANSWER = "Moodle cevap vermiyor. Biraz sonra Yenile'ye bas."
-TXT_ERROR = "Moodle'a ulaşılamadı. İnternetini kontrol et, sonra Yenile'ye bas."
+# Moodle problems travel as short codes, not sentences: the frontends own the
+# words (Model.js maps these to the same text the Rainmeter skin shows), so a
+# language switch changes them and the state file stays language-free.
+ERR_NO_URL = "noUrl"
+ERR_BAD_LINK = "badLink"
+ERR_OLD_LINK = "oldLink"
+ERR_NO_ANSWER = "noAnswer"
+ERR_ERROR = "error"
+ERR_KEY = "keyRejected"
 
 
 def tidy_url(value: str) -> str:
@@ -309,12 +362,12 @@ def tidy_url(value: str) -> str:
     return str(value or "").replace("&amp;", "&").replace("\u0026amp;", "&").strip()
 
 
-def fetch(url: str, timeout: int = 15) -> str:
+def fetch(url: str, timeout: int = 15, accept: str = "text/calendar, */*") -> str:
     if not re.match(r"^https?://", url or "", re.I):
         raise ValueError("Moodle bağlantısı https:// ile başlamalı")
     request = urllib.request.Request(url, headers={
         "User-Agent": "DersDefteri/2 (+omarchy)",
-        "Accept": "text/calendar, */*",
+        "Accept": accept,
     })
     with urllib.request.urlopen(request, timeout=timeout) as response:
         blob = response.read(MAX_ICS_BYTES + 1)
@@ -367,6 +420,79 @@ def apply_events(state: dict, events: list) -> dict:
     return state
 
 
+def site_root(url: str) -> str:
+    """https://moodle.school/calendar/export_execute.php?… -> https://moodle.school"""
+    match = re.match(r"^(https?://.*?)/calendar/export_execute\.php", url or "")
+    return match.group(1) if match else ""
+
+
+def fetch_actions(state: dict) -> None:
+    """Read the dashboard timeline with the mobile key; ids that left it were
+    handed in. Anything else (network, JSON) leaves the last answer standing."""
+    moodle = state["moodle"]
+    key = str(state["settings"].get("moodleKey") or "").replace(" ", "")
+    site = site_root(str(state["settings"].get("moodleUrl") or ""))
+    if not key or not site:
+        return
+    since = int(time.time()) - ACTION_WINDOW_S
+    target = (
+        site + "/webservice/rest/server.php?moodlewsrestformat=json"
+        "&wsfunction=core_calendar_get_action_events_by_timesort"
+        f"&limitnum=50&timesortfrom={since}&wstoken={urllib.parse.quote(key, safe='')}"
+    )
+    try:
+        raw = fetch(target, accept="application/json")
+        payload = json.loads(raw)
+    except (ValueError, urllib.error.URLError, OSError, socket.timeout):
+        return
+    if not isinstance(payload, dict) or payload.get("exception") or payload.get("errorcode"):
+        moodle["keyError"] = ERR_KEY
+        moodle["act"] = None
+        return
+    events = payload.get("events")
+    if not isinstance(events, list):
+        return
+    ids = [str(event.get("id")) for event in events if str(event.get("id", "")).isdigit()]
+    moodle["keyError"] = ""
+    moodle["act"] = ids
+    moodle["actFrom"] = (since + 3600) * 1000
+    # A full page may have cut the list short, so events due after its last
+    # timesort could still be pending: no upper bound then (0 means "none").
+    moodle["actTo"] = (max(int(event.get("timesort") or 0) for event in events) * 1000
+                       if len(events) >= 50 and events else 0)
+    seen = moodle.get("seen") if isinstance(moodle.get("seen"), dict) else {}
+    now = now_ms()
+    for event_id in ids:
+        seen.setdefault(event_id, now)
+    old = now - ACTION_KEEP_MS
+    moodle["seen"] = {k: v for k, v in seen.items() if int(v or 0) >= old}
+
+
+def handed_in(state: dict, item: dict) -> bool:
+    """True when the timeline once listed this assignment and no longer does."""
+    moodle = state["moodle"]
+    if not str(state["settings"].get("moodleKey") or "").strip():
+        return False
+    act = moodle.get("act")
+    if not isinstance(act, list) or not item.get("id"):
+        return False
+    if item["id"] in act:
+        return False
+    seen = moodle.get("seen") if isinstance(moodle.get("seen"), dict) else {}
+    if not (seen.get(item["id"]) or item.get("act")):
+        return False
+    due = int(item.get("due") or 0)
+    if due < int(moodle.get("actFrom") or 0):
+        return False
+    upper = int(moodle.get("actTo") or 0)
+    return upper == 0 or due <= upper
+
+
+def recompute_sent(state: dict) -> None:
+    for item in state["moodle"].get("items", []):
+        item["sent"] = handed_in(state, item)
+
+
 def sync_fail(state: dict, message: str) -> dict:
     state["moodle"]["error"] = message
     save(state)
@@ -378,36 +504,39 @@ def sync(state: dict) -> dict:
     if url != str(state["settings"].get("moodleUrl") or ""):
         state["settings"]["moodleUrl"] = url
     if not url:
-        return sync_fail(state, TXT_NO_URL)
+        return sync_fail(state, ERR_NO_URL)
     if "export_execute.php" not in url:
-        return sync_fail(state, TXT_BAD_LINK)
+        return sync_fail(state, ERR_BAD_LINK)
 
     try:
         raw = fetch(url)
     except urllib.error.HTTPError:
-        return sync_fail(state, TXT_OLD_LINK)
+        return sync_fail(state, ERR_OLD_LINK)
     except (TimeoutError, socket.timeout):
-        return sync_fail(state, TXT_NO_ANSWER)
+        return sync_fail(state, ERR_NO_ANSWER)
     except (urllib.error.URLError, OSError) as exc:
         # A DNS failure and a refused connection mean the same thing to her.
         if isinstance(getattr(exc, "reason", None), (TimeoutError, socket.timeout)):
-            return sync_fail(state, TXT_NO_ANSWER)
-        return sync_fail(state, TXT_ERROR)
+            return sync_fail(state, ERR_NO_ANSWER)
+        return sync_fail(state, ERR_ERROR)
     except ValueError:
-        return sync_fail(state, TXT_BAD_LINK)
+        return sync_fail(state, ERR_BAD_LINK)
 
     if raw.strip() == "":
-        return sync_fail(state, TXT_ERROR)
+        return sync_fail(state, ERR_ERROR)
     lowered = raw[:4000].lower()
     if "<html" in lowered or "<!doctype" in lowered or "BEGIN:VCALENDAR" not in raw:
-        return sync_fail(state, TXT_OLD_LINK)
+        return sync_fail(state, ERR_OLD_LINK)
 
     try:
         events = parse_ics(raw)
     except ValueError:
-        return sync_fail(state, TXT_OLD_LINK)
+        return sync_fail(state, ERR_OLD_LINK)
 
     apply_events(state, events)
+    # Only with a key: the calendar alone never says what was handed in.
+    fetch_actions(state)
+    recompute_sent(state)
     save(state)
     return {"ok": True, "error": "", "count": len(state["moodle"]["items"])}
 
@@ -430,7 +559,7 @@ def main(argv=None) -> int:
     sub.add_parser("sync")
 
     setting = sub.add_parser("set")
-    setting.add_argument("key", choices=["moodleUrl", "bob", "scale"])
+    setting.add_argument("key", choices=["moodleUrl", "moodleKey", "bob", "scale", "theme", "lang"])
     setting.add_argument("value")
 
     item = sub.add_parser("item")
@@ -478,11 +607,27 @@ def main(argv=None) -> int:
                 value = max(0.7, min(1.6, float(value)))
             except ValueError:
                 return fail("ölçek sayı olmalı")
+        elif args.key == "theme":
+            value = str(value).strip().lower()
+            if value not in THEMES:
+                return fail("tema şunlardan biri olmalı: " + ", ".join(THEMES))
+        elif args.key == "lang":
+            value = str(value).strip().lower()
+            if value not in LANGS:
+                return fail("dil tr ya da en olmalı")
+        elif args.key == "moodleKey":
+            # Keys are pasted from a web page: spaces and newlines are noise.
+            value = "".join(str(value).split())
+            if value != str(state["settings"].get("moodleKey") or ""):
+                # A new key has not been checked yet; forget the old answer.
+                state["moodle"]["act"] = None
+                state["moodle"]["keyError"] = ""
         elif args.key == "moodleUrl":
             value = tidy_url(value)
             if value and not re.match(r"^https?://", value, re.I):
                 return fail("bağlantı https:// ile başlamalı")
         state["settings"][args.key] = value
+        recompute_sent(state)
         save(state)
         print(json.dumps({"ok": True, "settings": state["settings"]}, ensure_ascii=False))
         return 0
@@ -541,6 +686,9 @@ def main(argv=None) -> int:
         if done.get(args.uid):
             done.pop(args.uid, None)
         else:
+            for item in state["moodle"].get("items", []):
+                if item.get("uid") == args.uid and item.get("sent"):
+                    return fail("bu ödev Moodle'da teslim edildi")
             done[args.uid] = True
         save(state)
         print(json.dumps({"ok": True}, ensure_ascii=False))

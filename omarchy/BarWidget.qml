@@ -22,6 +22,8 @@ BarWidget {
   readonly property string cli: String(Qt.resolvedUrl("dd.py")).replace(/^file:\/\//, "")
 
   readonly property var book: Model.parseState(parse(stateText))
+  readonly property var strings: Model.t(book.settings.lang)
+  readonly property var pal: Model.theme(book.settings.theme)
   readonly property var deadlines: Model.deadlines(book, nowMs)
   readonly property int badge: Model.badgeCount(book, nowMs)
 
@@ -31,10 +33,10 @@ BarWidget {
   readonly property real bodyScale: notebookHeight / 130
 
   readonly property string tooltipText: {
-    if (deadlines.length === 0) return "Ders defteri · yaklaşan teslim yok"
+    if (deadlines.length === 0) return root.strings.barNone
     var first = deadlines[0]
-    var left = Model.remaining(first.ms)
-    return "Ders defteri · " + badge + " yaklaşan · " + first.text + " (" + left.big + " " + left.unit + ")"
+    var left = Model.remaining(first.ms, book.settings.lang)
+    return Model.fill(root.strings.barMany, [badge, first.text, left.big + " " + left.unit])
   }
 
   function parse(raw) {
@@ -140,6 +142,11 @@ BarWidget {
         item.bodyScale = root.bodyScale
         item.badge = root.badge
         item.sway = true
+        item.coverColor = Qt.binding(function() { return root.pal.cover })
+        item.backColor = Qt.binding(function() { return root.pal.back })
+        item.heartColor = Qt.binding(function() { return root.pal.pink2 })
+        item.badgeColor = Qt.binding(function() { return root.pal.red })
+        item.shadowColor = Qt.binding(function() { return root.pal.berry })
         // A live binding, so the notebook wiggles while the pointer is on it.
         item.hovered = Qt.binding(function() { return root.hovered })
       }

@@ -33,11 +33,16 @@ Item {
   signal deleteItem(string courseId, string itemId)
   signal addCourse(string name)
   signal saveMoodle(string url)
+  signal saveKey(string key)
+  signal setTheme(string name)
+  signal setLang(string name)
   signal sync()
   signal setBob(bool on)
   signal closePanel()
 
   readonly property var book: Model.parseState(root.state)
+  readonly property var t: Model.t(book.settings.lang)
+  readonly property var pal: Model.theme(book.settings.theme)
   readonly property var deadlines: Model.deadlines(book, nowMs)
   readonly property var currentCourse: Model.courseById(book, courseId)
   readonly property var currentMoodle: Model.moodleOf(book, currentCourse, nowMs)
@@ -50,10 +55,10 @@ Item {
   readonly property color ink: Commons.Color.popups.text
   readonly property color dim: Util.alpha(Commons.Color.popups.text, 0.55)
   readonly property color line: Util.alpha(Commons.Color.popups.text, 0.14)
-  readonly property color soft: Util.alpha("#e58fb1", 0.12)
-  readonly property color pink: "#f7c6d9"
-  readonly property color pink2: "#e58fb1"
-  readonly property color berry: "#b9557f"
+  readonly property color soft: Util.alpha(root.pal.pink2, 0.12)
+  readonly property color pink: root.pal.pink
+  readonly property color pink2: root.pal.pink2
+  readonly property color berry: root.pal.berry
   readonly property color hot: Commons.Color.urgent
   readonly property string family: Style.font.family
   readonly property int pad: Style.spacing.xl
@@ -66,15 +71,15 @@ Item {
   implicitHeight: content.implicitHeight
 
   function syncLine() {
-    if (busy === "sync") return "Moodle eşitleniyor…"
-    if (book.moodle.error !== "") return book.moodle.error
+    if (busy === "sync") return root.t.syncBusy
+    if (book.moodle.error !== "") return Model.errorText(book.moodle.error, book.settings.lang)
     if (book.moodle.syncedAt > 0) {
       var minutes = Math.round((nowMs - book.moodle.syncedAt) / 60000)
-      if (minutes < 1) return "Moodle az önce güncellendi"
-      if (minutes < 60) return "Moodle " + minutes + " dk önce güncellendi"
-      return "Moodle " + Model.formatDue(book.moodle.syncedAt) + " güncellendi"
+      if (minutes < 1) return root.t.syncJustNow
+      if (minutes < 60) return Model.fill(root.t.syncMinutes, [minutes])
+      return Model.fill(root.t.syncAt, [Model.formatDue(book.moodle.syncedAt, book.settings.lang)])
     }
-    return "Moodle henüz eşitlenmedi"
+    return root.t.syncNever
   }
 
   Flickable {
@@ -107,6 +112,10 @@ Item {
           bodyScale: 0.4
           sway: false
           badge: 0
+          coverColor: root.pal.cover
+          backColor: root.pal.back
+          heartColor: root.pal.pink2
+          badgeColor: root.pal.red
           anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -118,7 +127,7 @@ Item {
           Text {
             width: parent.width
             textFormat: Text.PlainText
-            text: "Defterim"
+            text: root.t.title
             color: root.berry
             font.family: root.family
             font.pixelSize: Style.font.heading
@@ -144,18 +153,18 @@ Item {
 
           Button {
             visible: root.view !== "home"
-            text: "Geri"
+            text: root.t.back
             fontSize: Style.font.bodySmall
             onClicked: root.goHome()
           }
           Button {
             visible: root.view !== "settings"
-            text: "Ayarlar"
+            text: root.t.settings
             fontSize: Style.font.bodySmall
             onClicked: root.goSettings()
           }
           Button {
-            text: "Kapat"
+            text: root.t.close
             fontSize: Style.font.bodySmall
             onClicked: root.closePanel()
           }
@@ -192,7 +201,7 @@ Item {
             Text {
               width: parent.width - connectButton.width - Style.spacing.md
               textFormat: Text.PlainText
-              text: "Moodle ödevlerin buraya gelsin mi?"
+              text: root.t.banner
               wrapMode: Text.WordWrap
               color: root.ink
               font.family: root.family
@@ -201,7 +210,7 @@ Item {
 
             Button {
               id: connectButton
-              text: "Bağla"
+              text: root.t.connect
               fontSize: Style.font.bodySmall
               onClicked: root.goSettings()
             }
@@ -214,7 +223,7 @@ Item {
           text: {
             var late = 0
             for (var i = 0; i < root.deadlines.length; i++) if (root.deadlines[i].ms < 0) late++
-            return "Yaklaşan" + (late > 0 ? " · " + late + " gecikmiş" : "")
+            return root.t.upcoming + (late > 0 ? " · " + late + root.t.overdueCount : "")
           }
           color: root.dim
           font.family: root.family
@@ -246,7 +255,7 @@ Item {
               Rectangle {
                 id: card
                 readonly property var entry: root.deadlines[index]
-                readonly property var time: Model.remaining(entry.ms)
+                readonly property var time: Model.remaining(entry.ms, root.book.settings.lang)
 
                 width: root.cardWidth
                 height: strip.height
@@ -325,7 +334,7 @@ Item {
           width: parent.width
           visible: root.deadlines.length === 0
           textFormat: Text.PlainText
-          text: "Yaklaşan teslim yok. Bir derse gir, not ya da görev ekle."
+          text: root.t.nothingDue
           color: root.dim
           font.family: root.family
           font.pixelSize: Style.font.body
@@ -335,7 +344,7 @@ Item {
         Text {
           width: parent.width
           textFormat: Text.PlainText
-          text: "Derslerim"
+          text: root.t.myCourses
           color: root.dim
           font.family: root.family
           font.pixelSize: Style.font.bodySmall
@@ -432,7 +441,7 @@ Item {
 
           Button {
             id: courseButton
-            text: root.addingCourse ? "Vazgeç" : "+ Ders ekle"
+            text: root.addingCourse ? root.t.cancel : root.t.addCourse
             bordered: true
             fontSize: Style.font.bodySmall
             onClicked: {
@@ -445,7 +454,7 @@ Item {
             id: courseField
             width: Math.max(Style.space(140), content.width - courseButton.width - Style.space(70) - Style.spacing.controlGap * 2)
             visible: root.addingCourse
-            placeholderText: "Ders adı"
+            placeholderText: root.t.courseName
             text: root.newCourse
             onTextChanged: root.newCourse = text
             onAccepted: root.submitCourse()
@@ -463,7 +472,7 @@ Item {
 
           Button {
             visible: root.addingCourse
-            text: "Ekle"
+            text: root.t.add
             fontSize: Style.font.bodySmall
             onClicked: root.submitCourse()
           }
@@ -548,8 +557,8 @@ Item {
                   height: width
                   radius: Style.space(4)
                   anchors.verticalCenter: parent.verticalCenter
-                  color: modelData.done ? root.berry : "transparent"
-                  border.color: modelData.done ? root.berry : root.line
+                  color: modelData.done || modelData.sent ? root.berry : "transparent"
+                  border.color: modelData.done || modelData.sent ? root.berry : root.line
                   border.width: 2
 
                   Text {
@@ -557,14 +566,15 @@ Item {
                     textFormat: Text.PlainText
                     text: "✓"
                     color: "#ffffff"
-                    visible: modelData.done
+                    visible: modelData.done || modelData.sent
                     font.pixelSize: Style.font.caption
                     font.bold: true
                   }
 
                   MouseArea {
                     anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
+                    enabled: !modelData.sent
+                    cursorShape: modelData.sent ? Qt.ArrowCursor : Qt.PointingHandCursor
                     onClicked: root.toggleMoodle(modelData.uid)
                   }
                 }
@@ -578,10 +588,10 @@ Item {
                     width: parent.width
                     textFormat: Text.PlainText
                     text: modelData.title
-                    color: modelData.done ? root.dim : root.ink
+                    color: modelData.done || modelData.sent ? root.dim : root.ink
                     font.family: root.family
                     font.pixelSize: Style.font.body
-                    font.strikeout: modelData.done
+                    font.strikeout: modelData.done || modelData.sent
                     elide: Text.ElideRight
                   }
                 }
@@ -590,8 +600,10 @@ Item {
                   id: dueText
                   anchors.verticalCenter: parent.verticalCenter
                   textFormat: Text.PlainText
-                  text: Model.formatDue(modelData.due)
-                  color: modelData.due - root.nowMs < Model.DAY ? root.hot : root.dim
+                  // Moodle itself said it was handed in; the date stops mattering.
+                  text: modelData.sent ? root.t.sent : Model.formatDue(modelData.due, root.book.settings.lang)
+                  color: modelData.sent ? root.berry
+                    : (modelData.due - root.nowMs < Model.DAY ? root.hot : root.dim)
                   font.family: root.family
                   font.pixelSize: Style.font.caption
                   font.bold: true
@@ -698,7 +710,7 @@ Item {
           width: parent.width
           visible: root.currentItems.length === 0
           textFormat: Text.PlainText
-          text: "Henüz not yok. Aşağıya yaz, Enter'a bas."
+          text: root.t.notesEmpty
           color: root.dim
           font.family: root.family
           font.pixelSize: Style.font.body
@@ -712,16 +724,16 @@ Item {
 
           Button {
             id: kindButton
-            text: root.itemKind === "note" ? "Not" : "Görev"
+            text: root.itemKind === "note" ? root.t.note : root.t.task
             fontSize: Style.font.caption
             onClicked: root.itemKind = root.itemKind === "note" ? "task" : "note"
-            tooltipText: "Not ile görev arasında geç"
+            tooltipText: root.t.kindToggle
           }
 
           TextField {
             id: addField
             width: parent.width - kindButton.width - addButton.width - Style.spacing.controlGap * 2
-            placeholderText: root.itemKind === "note" ? "Not ekle…" : "Görev ekle…"
+            placeholderText: root.itemKind === "note" ? root.t.addNote : root.t.addTask
             text: root.draft
             onTextChanged: root.draft = text
             onAccepted: root.submitDraft()
@@ -729,7 +741,7 @@ Item {
 
           Button {
             id: addButton
-            text: "Ekle"
+            text: root.t.add
             bordered: true
             fontSize: Style.font.bodySmall
             onClicked: root.submitDraft()
@@ -746,7 +758,7 @@ Item {
         Text {
           width: parent.width
           textFormat: Text.PlainText
-          text: "Moodle takvimi"
+          text: root.t.moodleCalendar
           color: root.ink
           font.family: root.family
           font.pixelSize: Style.font.title
@@ -756,7 +768,7 @@ Item {
         Text {
           width: parent.width
           textFormat: Text.PlainText
-          text: "Moodle > Takvim > Takvimi dışa aktar > Takvim URL'sini al. Bağlantı kişisel bir anahtar taşır, kimseyle paylaşma."
+          text: root.t.calendarHowTo
           color: root.dim
           font.family: root.family
           font.pixelSize: Style.font.bodySmall
@@ -775,14 +787,14 @@ Item {
           spacing: Style.spacing.controlGap
 
           Button {
-            text: root.busy === "save" ? "Kaydediliyor…" : "Kaydet"
+            text: root.busy === "save" ? root.t.saving : root.t.save
             bordered: true
             fontSize: Style.font.bodySmall
             onClicked: root.saveMoodle(urlField.text)
           }
 
           Button {
-            text: root.busy === "sync" ? "Eşitleniyor…" : "Şimdi eşitle"
+            text: root.busy === "sync" ? root.t.syncing : root.t.syncNow
             bordered: true
             fontSize: Style.font.bodySmall
             onClicked: {
@@ -808,10 +820,76 @@ Item {
           color: root.line
         }
 
+        // The calendar never says what was handed in; the optional mobile key
+        // reads the dashboard timeline for exactly that.
         Text {
           width: parent.width
           textFormat: Text.PlainText
-          text: "Defter"
+          text: root.t.keyTitle
+          color: root.ink
+          font.family: root.family
+          font.pixelSize: Style.font.title
+          font.bold: true
+        }
+
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          text: root.t.keyHow
+          color: root.dim
+          font.family: root.family
+          font.pixelSize: Style.font.bodySmall
+          wrapMode: Text.WordWrap
+        }
+
+        TextField {
+          id: keyField
+          width: parent.width
+          echoMode: TextInput.Password
+          text: root.book.settings.moodleKey
+          placeholderText: root.t.keyPlaceholder
+          onAccepted: root.saveKey(text)
+        }
+
+        Row {
+          spacing: Style.spacing.controlGap
+
+          Button {
+            text: root.t.save
+            bordered: true
+            fontSize: Style.font.bodySmall
+            onClicked: root.saveKey(keyField.text)
+          }
+        }
+
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          visible: text !== ""
+          text: {
+            if (root.message !== "") return ""
+            if (root.book.moodle.keyError !== "")
+              return Model.errorText(root.book.moodle.keyError, root.book.settings.lang)
+            if (root.book.settings.moodleKey === "") return ""
+            if (root.book.moodle.act !== null) return root.t.keyWorks
+            return root.t.keyPending
+          }
+          color: root.book.moodle.keyError !== "" ? root.hot : root.dim
+          font.family: root.family
+          font.pixelSize: Style.font.bodySmall
+          wrapMode: Text.WordWrap
+        }
+
+        Rectangle {
+          width: parent.width
+          height: 1
+          color: root.line
+        }
+
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          text: root.t.notebook
           color: root.ink
           font.family: root.family
           font.pixelSize: Style.font.title
@@ -822,7 +900,7 @@ Item {
           spacing: Style.spacing.controlGap
 
           Button {
-            text: root.book.settings.bob ? "Sallanma: açık" : "Sallanma: kapalı"
+            text: root.book.settings.bob ? root.t.swayOn : root.t.swayOff
             bordered: true
             fontSize: Style.font.bodySmall
             onClicked: root.setBob(!root.book.settings.bob)
@@ -831,10 +909,81 @@ Item {
           Text {
             anchors.verticalCenter: parent.verticalCenter
             textFormat: Text.PlainText
-            text: "Köşedeki defter sallanır."
+            text: root.t.swayHint
             color: root.dim
             font.family: root.family
             font.pixelSize: Style.font.bodySmall
+          }
+        }
+
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          text: root.t.theme + " · " + Model.themeLabel(root.book.settings.theme, root.book.settings.lang)
+          color: root.dim
+          font.family: root.family
+          font.pixelSize: Style.font.bodySmall
+          font.bold: true
+        }
+
+        Row {
+          spacing: Style.spacing.md
+
+          Repeater {
+            model: Model.THEME_NAMES
+
+            Rectangle {
+              required property var modelData
+              id: swatch
+              width: Style.space(26)
+              height: width
+              radius: width / 2
+              color: Model.theme(modelData).cover
+              border.width: root.book.settings.theme === modelData ? 2 : 1
+              border.color: root.book.settings.theme === modelData ? root.ink : root.line
+
+              Rectangle {
+                anchors.centerIn: parent
+                width: Style.space(9)
+                height: width
+                radius: width / 2
+                color: Model.theme(modelData).berry
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.setTheme(modelData)
+              }
+            }
+          }
+        }
+
+        Text {
+          width: parent.width
+          textFormat: Text.PlainText
+          text: root.t.language
+          color: root.dim
+          font.family: root.family
+          font.pixelSize: Style.font.bodySmall
+          font.bold: true
+        }
+
+        Row {
+          spacing: Style.spacing.controlGap
+
+          Button {
+            text: "Türkçe"
+            bordered: root.book.settings.lang !== "tr"
+            fontSize: Style.font.bodySmall
+            onClicked: root.setLang("tr")
+          }
+
+          Button {
+            text: "English"
+            bordered: root.book.settings.lang !== "en"
+            fontSize: Style.font.bodySmall
+            onClicked: root.setLang("en")
           }
         }
 

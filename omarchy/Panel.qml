@@ -28,6 +28,8 @@ Panel {
   property double nowMs: Date.now()
 
   property var book: Model.parseState(parse(stateText))
+  readonly property string lang: book.settings.lang
+  readonly property var texts: Model.t(lang)
 
   function parse(raw) {
     var text = String(raw || "").replace(/^\s+|\s+$/g, "")
@@ -83,8 +85,8 @@ Panel {
 
   function readResult(raw) {
     var result = parse(raw)
-    if (result.error) root.message = String(result.error)
-    else if (result.ok === false) root.message = "Olmadı, tekrar dene"
+    if (result.error) root.message = Model.errorText(result.error, root.lang)
+    else if (result.ok === false) root.message = root.texts.retry
     else root.message = ""
   }
 
@@ -114,7 +116,7 @@ Panel {
     interval: 25000
     onTriggered: {
       root.busy = ""
-      root.message = "Moodle yanıt vermedi, sonra tekrar dene"
+      root.message = root.texts.syncTimeout
     }
   }
 
@@ -183,6 +185,19 @@ Panel {
         onSaveMoodle: function(url) {
           root.busy = "save"
           root.run(["set", "moodleUrl", String(url || "").replace(/\s+/g, "")], "")
+        }
+
+        onSaveKey: function(key) {
+          root.busy = "save"
+          root.run(["set", "moodleKey", String(key || "")], "")
+        }
+
+        onSetTheme: function(name) {
+          root.run(["set", "theme", name], "")
+        }
+
+        onSetLang: function(name) {
+          root.run(["set", "lang", name], "")
         }
 
         onSync: {

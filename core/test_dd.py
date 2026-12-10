@@ -67,13 +67,13 @@ class CoreTest(unittest.TestCase):
         state = dd.load()
         result = dd.sync(state)
         self.assertFalse(result["ok"])
-        self.assertEqual(state["moodle"]["error"], dd.TXT_NO_URL)
+        self.assertEqual(state["moodle"]["error"], dd.ERR_NO_URL)
 
     def test_sync_rejects_a_link_that_is_not_a_calendar_export(self):
         state = dd.load()
         state["settings"]["moodleUrl"] = "https://moodle.example/course/view.php?id=4"
         dd.sync(state)
-        self.assertEqual(state["moodle"]["error"], dd.TXT_BAD_LINK)
+        self.assertEqual(state["moodle"]["error"], dd.ERR_BAD_LINK)
 
     def test_pasted_ampersand_link_is_repaired_and_kept(self):
         state = dd.load()
@@ -95,7 +95,7 @@ class CoreTest(unittest.TestCase):
             dd.sync(state)
         finally:
             dd.fetch = original
-        self.assertEqual(state["moodle"]["error"], dd.TXT_OLD_LINK)
+        self.assertEqual(state["moodle"]["error"], dd.ERR_OLD_LINK)
 
     def test_empty_answer_points_at_the_connection(self):
         state = dd.load()
@@ -106,7 +106,7 @@ class CoreTest(unittest.TestCase):
             dd.sync(state)
         finally:
             dd.fetch = original
-        self.assertEqual(state["moodle"]["error"], dd.TXT_ERROR)
+        self.assertEqual(state["moodle"]["error"], dd.ERR_ERROR)
 
     def test_path_command_creates_the_notebook(self):
         self.assertFalse(dd.state_path().exists())
@@ -159,6 +159,165 @@ class CoreTest(unittest.TestCase):
         dd.main(["course", "add", "--name", "Çeviri Atölyesi"])
         payload = json.loads(dd.state_path().read_text(encoding="utf-8"))
         self.assertEqual(payload["courses"][-1]["name"], "Çeviri Atölyesi")
+
+
+ACTION_ICS = """BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:555@moodle.example
+SUMMARY:Essay draft is due
+DTSTART:20261220T170000
+CATEGORIES:2026/2027-1 ENGL105.02
+END:VEVENT
+BEGIN:VEVENT
+UID:777@moodle.example
+SUMMARY:Reading response
+DTSTART:20261221T170000
+CATEGORIES:2026/2027-1 ENGL105.02
+END:VEVENT
+END:VCALENDAR
+"""
+
+
+class HandedInTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        os.environ["DD_HOME"] = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        os.environ.pop("DD_HOME", None)
+
+    def calendar_state(self):
+        state = dd.load()
+        state["settings"]["moodleUrl"] = "https://moodle.example/calendar/export_execute.php?x=1"
+        state["settings"]["moodleKey"] = "secret"
+        dd.apply_events(state, dd.parse_ics(ACTION_ICS))
+        dd.save(state)
+        return dd.load()
+
+    def test_calendar_tells_event_ids_and_real_assignments_apart(self):
+        events = dd.parse_ics(ACTION_ICS)
+        self.assertEqual([event["id"] for event in events], ["555", "777"])
+        self.assertEqual([event["act"] for event in events], [True, False])
+        self.assertEqual([event["title"] for event in events], ["Essay draft", "Reading response"])
+
+    def test_an_id_leaving_the_timeline_means_handed_in(self):
+        state = self.calendar_state()
+        state["moodle"]["seen"] = {"555": 1, "777": 1}
+        state["moodle"]["act"] = ["555"]
+        state["moodle"]["actFrom"] = 0
+        state["moodle"]["actTo"] = 0
+        dd.recompute_sent(state)
+        sent = {item["id"]: item["sent"] for item in state["moodle"]["items"]}
+        self.assertEqual(sent, {"555": False, "777": True})
+
+    def test_without_a_key_nothing_counts_as_handed_in(self):
+        state = self.calendar_state()
+        state["settings"]["moodleKey"] = ""
+        state["moodle"]["seen"] = {"555": 1, "777": 1}
+        state["moodle"]["act"] = []
+        dd.recompute_sent(state)
+        self.assertFalse(any(item["sent"] for item in state["moodle"]["items"]))
+
+    def test_an_assignment_outside_the_timeline_window_is_not_hidden(self):
+        state = self.calendar_state()
+        state["moodle"]["seen"] = {"777": 1}
+        state["moodle"]["act"] = []
+        state["moodle"]["actFrom"] = 0
+        state["moodle"]["actTo"] = state["moodle"]["items"][0]["due"] - 1
+        dd.recompute_sent(state)
+        sent = {item["id"]: item["sent"] for item in state["moodle"]["items"]}
+        self.assertEqual(sent, {"555": False, "777": False})
+
+    def test_a_rejected_key_says_so_and_hides_nothing(self):
+        state = self.calendar_state()
+        original = dd.fetch
+        dd.fetch = lambda url, timeout=15, accept="": json.dumps(
+            {"exception": "invalidtoken", "errorcode": "invalidtoken"})
+        try:
+            dd.fetch_actions(state)
+            dd.recompute_sent(state)
+        finally:
+            dd.fetch = original
+        self.assertEqual(state["moodle"]["keyError"], dd.ERR_KEY)
+        self.assertIsNone(state["moodle"]["act"])
+        self.assertFalse(any(item["sent"] for item in state["moodle"]["items"]))
+
+    def test_the_timeline_answer_drives_act_and_seen(self):
+        state = self.calendar_state()
+        payload = {"events": [{"id": 555, "timesort": 1797000000}, {"id": 999, "timesort": 1797000100}]}
+        original = dd.fetch
+        dd.fetch = lambda url, timeout=15, accept="": json.dumps(payload)
+        try:
+            dd.fetch_actions(state)
+        finally:
+            dd.fetch = original
+        self.assertEqual(state["moodle"]["act"], ["555", "999"])
+        self.assertEqual(state["moodle"]["keyError"], "")
+        self.assertGreater(state["moodle"]["actFrom"], 0)
+        self.assertEqual(state["moodle"]["actTo"], 0)  # short page: no upper bound
+        self.assertEqual(sorted(state["moodle"]["seen"]), ["555", "999"])
+        self.assertEqual(state["moodle"]["seen"]["555"], state["moodle"]["seen"]["999"])
+
+    def test_changing_the_key_forgets_the_old_answer(self):
+        state = self.calendar_state()
+        state["moodle"]["act"] = ["555"]
+        state["moodle"]["keyError"] = dd.ERR_KEY
+        dd.save(state)
+        self.assertEqual(dd.main(["set", "moodleKey", " new key\n"]), 0)
+        reloaded = dd.load()
+        self.assertEqual(reloaded["settings"]["moodleKey"], "newkey")
+        self.assertIsNone(reloaded["moodle"]["act"])
+        self.assertEqual(reloaded["moodle"]["keyError"], "")
+
+    def test_theme_and_language_are_validated(self):
+        self.assertEqual(dd.main(["set", "theme", "lila"]), 0)
+        self.assertEqual(dd.main(["set", "lang", "en"]), 0)
+        self.assertEqual(dd.main(["set", "theme", "turkuaz"]), 1)
+        self.assertEqual(dd.main(["set", "lang", "de"]), 1)
+        settings = dd.load()["settings"]
+        self.assertEqual(settings["theme"], "lila")
+        self.assertEqual(settings["lang"], "en")
+
+    def test_sync_reads_the_timeline_after_the_calendar(self):
+        state = dd.load()
+        state["settings"]["moodleUrl"] = "https://moodle.example/calendar/export_execute.php?x=1"
+        state["settings"]["moodleKey"] = "secret"
+        dd.save(state)
+
+        answers = [{"events": [{"id": 555, "timesort": 1797000000},
+                               {"id": 777, "timesort": 1797100000}]},
+                   {"events": [{"id": 555, "timesort": 1797000000}]}]
+        original = dd.fetch
+
+        def fake(url, timeout=15, accept="text/calendar, */*"):
+            if "export_execute.php" in url:
+                return ACTION_ICS
+            return json.dumps(answers.pop(0))
+
+        dd.fetch = fake
+        try:
+            self.assertTrue(dd.sync(dd.load())["ok"])       # both still pending
+            first = {i["id"]: i["sent"] for i in dd.load()["moodle"]["items"]}
+            self.assertEqual(first, {"555": False, "777": False})
+            self.assertTrue(dd.sync(dd.load())["ok"])       # 777 left the timeline
+        finally:
+            dd.fetch = original
+
+        state = dd.load()
+        self.assertEqual(state["moodle"]["act"], ["555"])
+        self.assertEqual({i["id"]: i["sent"] for i in state["moodle"]["items"]},
+                         {"555": False, "777": True})
+
+    def test_a_handed_in_deadline_cannot_be_ticked_by_hand(self):
+        state = self.calendar_state()
+        state["moodle"]["seen"] = {"777": 1}
+        state["moodle"]["act"] = []
+        dd.recompute_sent(state)
+        dd.save(state)
+        uid = next(i["uid"] for i in state["moodle"]["items"] if i["sent"])
+        self.assertEqual(dd.main(["md", "toggle", "--uid", uid]), 1)
+        self.assertEqual(dd.load()["moodle"]["done"], {})
 
 
 if __name__ == "__main__":

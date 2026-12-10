@@ -28,6 +28,72 @@ local function V(name) return SKIN:GetVariable(name) or '' end
 local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
 local function dot(i) return V('Dot' .. (((i - 1) % 8) + 1)) end
 
+-- ---------- files on any Windows user name ----------
+-- Lua's io.open gets the path as UTF-8, but Windows reads it in the old ANSI code page,
+-- so with a user name like "Çağla" or "Gülşen" nothing could be saved: added courses
+-- vanished and the colour never changed. Try the path in the Turkish and Western code
+-- pages too, and if that still fails keep the text in Variables.inc with Rainmeter's own
+-- writer, which handles every path.
+local rawOpen = io.open
+local TR = {[0x11E] = 0xD0, [0x11F] = 0xF0, [0x130] = 0xDD, [0x131] = 0xFD, [0x15E] = 0xDE, [0x15F] = 0xFE}
+local function toCp(s, turkish)
+  local out, i = {}, 1
+  while i <= #s do
+    local c = s:byte(i)
+    local cp, n
+    if c < 0x80 then cp, n = c, 1
+    elseif c >= 0xC2 and c < 0xE0 and i < #s then cp, n = (c - 0xC0) * 64 + (s:byte(i + 1) - 0x80), 2
+    else return nil end
+    if cp < 0x80 or (cp >= 0xA0 and cp <= 0xFF and not (turkish and (cp == 0xD0 or cp == 0xDD or cp == 0xDE or cp == 0xF0 or cp == 0xFD or cp == 0xFE))) then
+      out[#out + 1] = string.char(cp)
+    elseif turkish and TR[cp] then
+      out[#out + 1] = string.char(TR[cp])
+    else
+      return nil
+    end
+    i = i + n
+  end
+  return table.concat(out)
+end
+local function kvKey(path) return 'DD_' .. ((path:match('[^\\/]+$') or path):gsub('[^%w]', '_')) end
+local function enc(t) return (t:gsub('[%%#%[%]"\r\n]', function(ch) return string.format('%%%02X', ch:byte()) end)) end
+local function dec(t) return (t:gsub('%%(%x%x)', function(h) return string.char(tonumber(h, 16)) end)) end
+function io.open(path, mode)
+  mode = mode or 'r'
+  local f = rawOpen(path, mode)
+  if f then return f end
+  if path:find('[\128-\255]') then
+    for _, turkish in ipairs({true, false}) do
+      local p = toCp(path, turkish)
+      if p then
+        f = rawOpen(p, mode)
+        if f then return f end
+      end
+    end
+  end
+  local key = kvKey(path)
+  if mode:sub(1, 1) == 'w' then
+    local buf = {}
+    return {
+      write = function(self, ...) for _, x in ipairs({...}) do buf[#buf + 1] = tostring(x) end end,
+      close = function()
+        local v = enc((table.concat(buf):gsub('^\239\187\191', '')))
+        SKIN:Bang('!SetVariable', key, v)
+        SKIN:Bang('!WriteKeyValue', 'Variables', key, v, V('@') .. 'Variables.inc')
+      end,
+    }
+  end
+  local v = V(key)
+  if v == '' then return nil end
+  local text = dec(v)
+  local it = (text .. '\n'):gmatch('(.-)\n')
+  return {
+    lines = function() return it end,
+    read = function() return it() end,
+    close = function() end,
+  }
+end
+
 -- ---------- finished homework: kept in Rainmeter's settings folder ----------
 local doneSet = {}
 local cards = {}
@@ -743,11 +809,12 @@ function themePath() return V('SETTINGSPATH') .. 'DersDefteri-tema.txt' end
 function writeTheme(name)
   local p = PALETTES[name]
   if not p then return false end
-  local f = io.open(V('@') .. 'Tema.inc', 'w')
-  if not f then return false end
-  f:write('[Variables]\nTheme=' .. name .. '\nImgSfx=' .. (name == 'pembe' and '' or ('-' .. name)) .. '\n')
-  for _, k in ipairs(PALETTE_KEYS) do f:write(k .. '=' .. p[k] .. '\n') end
-  f:close()
+  -- Rainmeter's own bang, not io.open: Lua cannot open paths with letters like ç, ğ, ş, ö, ü
+  -- (a Windows user name such as "Çağla"), so the colour would never change there
+  local inc = V('@') .. 'Tema.inc'
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'Theme', name, inc)
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'ImgSfx', name == 'pembe' and '' or ('-' .. name), inc)
+  for _, k in ipairs(PALETTE_KEYS) do SKIN:Bang('!WriteKeyValue', 'Variables', k, p[k], inc) end
   return true
 end
 
@@ -769,10 +836,7 @@ function readPref(path)
 end
 function langPath() return V('SETTINGSPATH') .. 'DersDefteri-dil.txt' end
 function writeLang(code)
-  local f = io.open(V('@') .. 'Dil.inc', 'w')
-  if not f then return false end
-  f:write('[Variables]\nLang=' .. code .. '\n')
-  f:close()
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'Lang', code, V('@') .. 'Dil.inc')
   return true
 end
 function SetLang(code)

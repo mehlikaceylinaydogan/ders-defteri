@@ -15,7 +15,9 @@ open(f'{base}/{R}/Fonts/LISENS.txt', 'w', encoding='utf-8').write(
 GENERIC = os.environ.get('GENERIC', '1') == '1'
 url = '' if GENERIC else os.environ.get('MOODLE_URL', '')
 open(f'{base}/{R}/Variables.inc', 'w', encoding='utf-16').write(
-    f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\n; Moodle anahtarın (isteğe bağlı: teslim ettiğin ödevleri gizler, kimseyle paylaşma)\r\nMoodleKey=\r\nBob=1\r\n")
+    f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\n; Moodle anahtarın (isteğe bağlı: teslim ettiğin ödevleri gizler, kimseyle paylaşma)\r\nMoodleKey=\r\nBob=1\r\n"
+    # ç/ğ/ş gibi harfli Windows kullanıcı adlarında Lua dosya açamaz; kayıtlar burada durur, güncellemede korunur
+    "DD_DersDefteri_dersler_txt=\r\nDD_DersDefteri_yapildi_txt=\r\nDD_DersDefteri_moodle_txt=\r\nDD_DersDefteri_tema_txt=\r\nDD_DersDefteri_dil_txt=\r\n")
 
 # ---------- colour themes ----------
 PALETTE_KEYS = ['Ink','HeadInk','Pink','Pink2','Berry','Red','Mute','Line','Soft','Paper','Desk','PLine','Margin','Hole'] + [f'Dot{i}' for i in range(1, 9)]

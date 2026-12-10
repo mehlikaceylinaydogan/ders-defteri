@@ -1,16 +1,47 @@
-# Ders Defteri 🎀
+<div align="center">
 
-### ⬇️ [Tek tıkla indir: DersDefteri.rmskin](https://github.com/mehlikaceylinaydogan/ders-defteri/raw/main/DersDefteri.rmskin)
+# 🎀 Ders Defteri
 
-**Yenilikler (v2.1):**
-- ✓ Ödevleri "yaptım" diye işaretleme
-- 🎨 Renk seçimi: pembe, mavi, yeşil, sarı, lila
-- 🌍 Dil seçimi: Türkçe / English
-- ➕ Ayarlar'dan ders ekleme ve kaldırma
+**Moodle ödevlerini, teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan minik pembe defter**
+*An aesthetic desktop widget for Windows, Mac and Linux: Moodle deadlines and course notes*
 
-**Kurulum (2 adım):**
+</div>
+
+| 🪟 Windows | 🍎 Mac | 🐧 Linux |
+|:-:|:-:|:-:|
+| <img src="docs/onizleme.png" width="250" alt="Windows"> | <img src="mac-linux/onizleme-mac.png" width="250" alt="Mac"> | <img src="mac-linux/onizleme-linux.png" width="250" alt="Linux"> |
+| **[⬇️ DersDefteri.rmskin](https://github.com/mehlikaceylinaydogan/ders-defteri/raw/main/DersDefteri.rmskin)** | **[Kurulum ↓](#-mace-kurulum)** | **[Kurulum ↓](#-linuxa-kurulum)** |
+
+---
+
+## 🪟 Windows'a kurulum (2 adım)
+
 1. Önce ücretsiz [Rainmeter](https://www.rainmeter.net/)'ı kur. Kurulumda **Launch Rainmeter on startup** kutusu işaretli kalsın, böylece defter bilgisayar her açıldığında kendiliğinden gelir.
 2. Yukarıdaki dosyayı indir, çift tıkla ve **Install**'a bas. Defter sağ üstte belirir.
+
+**Yenilikler (v2.1):** ✓ ödevleri "yaptım" diye işaretleme · 🎨 renk seçimi · 🌍 Türkçe / English · ➕ Ayarlar'dan ders ekleme ve kaldırma
+
+## 🍎 Mac'e kurulum
+
+Ek bir widget programı gerekmez; Ders Defteri kendi küçük uygulamasıyla masaüstünde durur, Windows'taki gibi görünür ve ekranda aynı oranda yer kaplar.
+
+1. Bu depoyu indir: yeşil **Code** düğmesi › **Download ZIP**, sonra ZIP'e çift tıkla.
+2. **Terminal**'i aç (Spotlight'ta ⌘ Boşluk, "Terminal" yaz).
+3. `bash ` yaz (sonunda bir boşluk), Finder'dan **mac-linux/mac/kur.sh** dosyasını Terminal penceresine sürükle bırak, **Enter**'a bas.
+4. İlk seferde Mac "geliştirici araçları" kurmak isteyebilir: **Yükle**'ye bas, bitince 3. adımı tekrarla.
+
+Menü çubuğunda 🎀 simgesi çıkar: oradan açıp küçültebilir, "Bilgisayar açılınca başlasın"ı açıp kapatabilirsin. Kaldırmak için: `bash mac-linux/mac/kaldir.sh`
+
+## 🐧 Linux'a kurulum
+
+1. Depoyu indir ve aç (ya da `git clone`).
+2. Klasörde terminal aç: `bash mac-linux/linux/kur.sh`
+
+Gerekli paketleri kendisi kurar (Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, openSUSE). Kaldırmak için: `bash mac-linux/linux/kaldir.sh`
+
+> Mac ve Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var. Renk ve dil seçimi şimdilik yalnızca Windows'ta. Ayrıntılar: [mac-linux/README.md](mac-linux/README.md)
+
+## 📝 Kullanım
 
 İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir. İlk eşitleme Moodle'ın hızına göre 1 dakikayı bulabilir; bu sırada defterin üstünde **…** görünür. Moodle yanıt vermezse defter kendisi tekrar dener.
 
@@ -22,30 +53,21 @@ Moodle'da yaklaşan ödevi olmayan dersler listede görünmeyebilir. Onları **A
 
 **Renk:** Ayarlar → Renk kısmından pembe, mavi, yeşil, sarı ya da lila seçebilirsin. Seçtiğin renk yeniden kurulumda da kalır.
 
-Moodle ödev teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan Windows widget'ı. Moodle takviminden ödevleri ve teslim tarihlerini çeker, her ders için çizgili bir not sayfası tutar.
+## 📁 İçindekiler
 
-## 🍎🐧 Mac ve Linux
-
-Ders Defteri Mac'te ve Linux'ta da çalışır, ek bir widget programı gerekmez. Görünüşü Windows'takiyle aynı, ekranda da aynı oranda yer kaplar. Mac/Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var; renk ve dil seçimi şimdilik yalnızca Windows'ta.
-
-<img src="mac-linux/onizleme-mac.png" width="420" alt="Mac'te Ders Defteri">
-
-**Mac:** Bu depoyu indir (yeşil **Code** › **Download ZIP**), ZIP'i aç. **Terminal**'de `bash ` yaz, **mac-linux/mac/kur.sh** dosyasını Terminal'e sürükle bırak, **Enter**'a bas.
-
-**Linux:** Depoyu indir, klasörde terminal aç: `bash mac-linux/linux/kur.sh`. Gereken paketleri kendisi kurar (Ubuntu, Debian, Mint, Fedora, Arch, openSUSE).
-
-Ayrıntılar ve kaldırma: [mac-linux/README.md](mac-linux/README.md)
-
-## İçindekiler
-
-- `rainmeter/DersDefteri/`: Rainmeter skin'i (Windows masaüstü widget'ı)
+- 🪟 `rainmeter/DersDefteri/`: Rainmeter skin'i (Windows masaüstü widget'ı)
   - Yaklaşan teslimler için geri sayım kartları, ders listesi, Fikir ver düğmesi
   - Her derse özel beyaz, çizgili not sayfası (yaz, Enter, işaretle, sil)
   - Ayarlar: Moodle eşitleme, bağlantıyı değiştirme, ders ekleme/kaldırma, sallanmayı aç/kapa, renk ve dil seçimi
 - `tools/`: skin'i üreten betik (`build2.py`) ve Lua kodu
 - `claude-artifact/`: defterin ilk Claude sürümü (HTML)
+- `mac-linux/`: Mac ve Linux sürümü
+  - `mac/`: Mac uygulaması (Swift) ve kurulum betiği
+  - `linux/`: Linux uygulaması (GTK) ve kurulum betiği
+  - `web/`: defterin arayüzü (iki platformda ortak)
+  - `test/`, `docs/mac-test/`: GitHub'ın Mac sunucusundaki otomatik deneme ve ekran görüntüleri
 
-## Elle kurulum
+## 🪟 Windows: elle kurulum
 
 1. [Rainmeter](https://www.rainmeter.net/)'ı kur.
 2. `rainmeter/DersDefteri` klasörünü `Belgeler\Rainmeter\Skins\` içine kopyala.

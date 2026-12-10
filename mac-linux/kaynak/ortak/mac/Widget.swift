@@ -118,6 +118,8 @@ final class Widget: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKN
     // Olcek: Mehlika'nin Windows masaustunde (1920x1080) widget'lar ekranin belli bir oranini kapliyor
     // (ornegin Takvim 400x711 px). Tasarim boyutlari (uygulama.json) bu ekranla ayni orana gelecek sekilde olceklenir.
     func olcek() -> CGFloat {
+        let elle = ayar.double(forKey: "olcek")   // istersen: defaults write <kimlik> olcek 0.9
+        if elle > 0.3 && elle < 2 { return CGFloat(elle) }
         let f = (window?.screen ?? NSScreen.main ?? NSScreen.screens[0]).frame
         return max(0.45, min(1.3, min(f.width / 2115, f.height / 1155)))
     }

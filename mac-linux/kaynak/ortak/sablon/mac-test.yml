@@ -12,11 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Kurulum (kullanicinin calistiracagi komutun aynisi)
-        run: bash mac-linux/mac/kur.sh
+        run: |
+          # Test ekrani kucuk (1024x768); ekran goruntuleri okunakli olsun diye olcegi buyut
+          defaults write {{kimlik}} olcek 0.85
+          bash mac-linux/mac/kur.sh
       - name: Dene ve ekran goruntusu al
         run: |
           brew install cliclick >/dev/null
-          bash mac-linux/test/calistir.sh {{uygAd}}
+          OLCEK=0.85 bash mac-linux/test/calistir.sh {{uygAd}}
       - name: Cokme kaydi
         if: always()
         run: ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i {{uygAd}} || echo "cokme yok"

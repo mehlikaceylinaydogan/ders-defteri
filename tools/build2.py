@@ -3,6 +3,7 @@ import os, sys, shutil, zipfile, struct, io
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tema
+from rozet import rozet
 src = HERE
 IMGS = os.environ.get('IMGS', os.path.join(HERE, '..', 'rainmeter', 'DersDefteri', '@Resources', 'Images'))
 FONTS = os.environ.get('FONTS', '/mnt/project-files/masaustu-ortak/web/fonts')
@@ -68,7 +69,7 @@ for st in tema.STYLES:
                     shutil.copy(f'{base}/{R}/Images/{f}{"" if t == "pembe" else "-" + t}.png', f'{base}/{R}/Images/{f}{sfx}.png')
             else:
                 sade_icon(tema.pal(st, md, t), md).save(f'{base}/{R}/Images/defter{sfx}.png')
-                shutil.copy(f'{base}/{R}/Images/kurdele.png', f'{base}/{R}/Images/kurdele{sfx}.png')
+                rozet('defter', tema.TONE['sade', md][t][0], 28).save(f'{base}/{R}/Images/bas{sfx}.png')
 # UTF-16 like the other files: Rainmeter's !WriteKeyValue keeps Turkish letters only in UTF-16 files
 open(f'{base}/{R}/Tema.inc', 'w', encoding='utf-16', newline='\r\n').write('[Variables]\n' + ''.join(f'{k}={v}\n' for k, v in tema.tema_vars('pastel', 'acik', 'pembe').items()))
 lua = open(f'{src}/DersDefteri.lua', encoding='utf-8').read()
@@ -85,8 +86,8 @@ S = []  # ini sections
 def sec(name, **kv):
     S.append(f'[{name}]\n' + '\n'.join(f'{k}={v}' for k, v in kv.items()) + '\n')
 
-def pill(name, group, x, y, w, text, action, fill='#PillF#', hover='#PillH#', color='#HeadInk#'):
-    sh = 'Rectangle 0.5,0.5,{w},28,#PillR# | Fill Color {f} | Stroke Color #PillS# | StrokeWidth 1'
+def pill(name, group, x, y, w, text, action, fill='#PillF#', hover='#PillH#', color='#HeadInk#', stroke='#BodyS#'):
+    sh = 'Rectangle 0.5,0.5,{w},28,#PillR# | Fill Color {f} | Stroke Color ' + stroke + ' | StrokeWidth 1'
     sec(name + 'Bg', Meter='Shape', X=x, Y=y, Shape=sh.format(w=w, f=fill),
         MouseOverAction=f'[!SetOption {name}Bg Shape "{sh.format(w=w, f=hover)}"][!UpdateMeter {name}Bg][!Redraw]',
         MouseLeaveAction=f'[!SetOption {name}Bg Shape "{sh.format(w=w, f=fill)}"][!UpdateMeter {name}Bg][!Redraw]',
@@ -248,15 +249,15 @@ shp = {'Shape': 'Rectangle 1.5,1.5,397,(#PanelH#-3),#PanelR# | Fill Color #Paper
        'Shape2': 'Rectangle 2,2,396,58,#HeadR# | Fill Color #HeadBg# | StrokeWidth 0',
        'Shape3': 'Rectangle 2,30,396,30 | Fill Color #HeadBg# | StrokeWidth 0',
        # sade: dalgali kenar yerine ince cizgi
-       'Shape4': 'Line 2,60,398,60 | Stroke Color #Line#,(255-#ScA#) | StrokeWidth 1'}
+       'Shape4': 'Line 2,60,398,60 | Stroke Color #HeadLine#,(255-#ScA#) | StrokeWidth 1'}
 for n in range(29):
     shp[f'Shape{n+5}'] = f'Ellipse {7+n*14},60,7,6 | Fill Color #Pink#,#ScA# | StrokeWidth 0'
 sec('MeterBg', Meter='Shape', X=0, Y=0, DynamicVariables=1, Group='Panel', Hidden=1, **shp)
-sec('MeterBow', Meter='Image', ImageName='#@#Images\\kurdele#ImgSfx#.png', X=14, Y=20, W=30, H=20, AntiAlias=1, DynamicVariables=1, Group='Panel', Hidden=1)
-sec('MeterTitle', Meter='String', MeterStyle='StyScript', X='#TitleX#', Y=31, StringAlign='LeftCenter', FontSize='(19*#HScale#)', FontColor='#HeadInk#', Text='Defterim', Group='Panel')
-pill('BtnIdea', 'Panel', 176, 16, 72, 'Fikir ver', '[!CommandMeasure MeasureScript "Show(\'home\')"][!CommandMeasure MeasureScript "NextTip()"]')
-pill('BtnSet', 'Panel', 254, 16, 66, 'Ayarlar', '[!CommandMeasure MeasureScript "Show(\'settings\')"]')
-pill('BtnClose', 'Panel', 326, 16, 62, 'Küçült', '[!CommandMeasure MeasureScript "Show(\'mini\')"]')
+sec('MeterBow', Meter='Image', ImageName='#@#Images\\#HeadImg#.png', X=14, Y='#BowY#', W='#BowW#', H='#BowH#', AntiAlias=1, DynamicVariables=1, Group='Panel', Hidden=1)
+sec('MeterTitle', Meter='String', MeterStyle='StyScript', X='#TitleX#', Y=31, StringAlign='LeftCenter', FontSize='(19*#HScale#)', FontColor='#HeadFg#', Text='Defterim', Group='Panel')
+pill('BtnIdea', 'Panel', 176, 16, 72, 'Fikir ver', '[!CommandMeasure MeasureScript "Show(\'home\')"][!CommandMeasure MeasureScript "NextTip()"]', color='#HeadFg#', stroke='#PillS#')
+pill('BtnSet', 'Panel', 254, 16, 66, 'Ayarlar', '[!CommandMeasure MeasureScript "Show(\'settings\')"]', color='#HeadFg#', stroke='#PillS#')
+pill('BtnClose', 'Panel', 326, 16, 62, 'Küçült', '[!CommandMeasure MeasureScript "Show(\'mini\')"]', color='#HeadFg#', stroke='#PillS#')
 
 # ---------- HOME ----------
 sec('MeterIdeaBg', Meter='Shape', X=14, Y=76, Shape='Rectangle 0,0,372,56,#BoxR# | Fill Color #Soft# | StrokeWidth 0', DynamicVariables=1, Group='Home', Hidden=1)

@@ -11,8 +11,6 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - run: choco install rainmeter -y --no-progress
       - name: Widget'i ac ve ekran goruntusu al
         shell: powershell
@@ -22,14 +20,14 @@ jobs:
           New-Item -ItemType Directory -Force $sk | Out-Null
           Copy-Item -Recurse rainmeter\DersDefteri $sk
           Start-Process $rm; Start-Sleep 10
-          & $rm '!WriteKeyValue' 'Rainmeter' 'Logging' '1' "$env:APPDATA\Rainmeter\Rainmeter.ini"; & $rm '!RefreshApp'; Start-Sleep 6
           foreach ($c in 'Clock','System','Disk','Network','Welcome') { & $rm '!DeactivateConfig' "illustro\$c" }
           & $rm '!ActivateConfig' 'DersDefteri' 'DersDefteri.ini'; Start-Sleep 5
           & $rm '!Move' '20' '10' 'DersDefteri'; Start-Sleep 1
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           New-Item -ItemType Directory -Force ekran | Out-Null
           function Foto($ad) {
-            Start-Sleep 4
+            Start-Sleep 5
             $b = [Windows.Forms.SystemInformation]::VirtualScreen
             $bmp = New-Object Drawing.Bitmap 440, 800
             $g = [Drawing.Graphics]::FromImage($bmp)
@@ -37,21 +35,13 @@ jobs:
             $bmp.Save("ekran\$ad.png"); $g.Dispose(); $bmp.Dispose()
           }
           $c = { param($f) & $rm '!CommandMeasure' 'MeasureScript' $f 'DersDefteri' }
+          # Ayarlar'daki dugmelerin cagirdigi islevlerle gorunum degistir
           & $c "Show('home')"; Foto '1-pastel-acik'
-          & $rm '!Refresh' 'DersDefteri'; Start-Sleep 4; Foto '2-sadece-yenile'
-          & $c "Show('home')"; Foto '3-yenile-sonra-home'
-          & $c "writeTheme('pembe','sade','acik')"; & $rm '!DeactivateConfig' 'DersDefteri'; Start-Sleep 2
-          & $rm '!ActivateConfig' 'DersDefteri' 'DersDefteri.ini'; Start-Sleep 5; & $rm '!Move' '20' '10' 'DersDefteri'; Foto '4-sade-yeniden-ac'
-          & $c "Show('home')"; Foto '5-sade-home'
-          # karsilastirma: main'deki eski surum de yenilemeden sonra kayboluyor mu?
-          & $rm '!DeactivateConfig' 'DersDefteri'; Start-Sleep 2
-          New-Item -ItemType Directory -Force eski | Out-Null
-          git archive origin/main rainmeter/DersDefteri -o eski.zip; Expand-Archive eski.zip eski
-          Copy-Item -Recurse eski\rainmeter\DersDefteri (Join-Path $sk 'DersEski')
-          & $rm '!ActivateConfig' 'DersEski' 'DersDefteri.ini'; Start-Sleep 5; & $rm '!Move' '20' '10' 'DersEski'
-          & $rm '!CommandMeasure' 'MeasureScript' "Show('home')" 'DersEski'; Foto '6-eski-home'
-          & $rm '!Refresh' 'DersEski'; Start-Sleep 4; Foto '7-eski-yenile'
-          Get-ChildItem "$env:APPDATA\Rainmeter" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+          & $c "SetMode('koyu')"; Foto '2-pastel-koyu-ayarlar'
+          & $c "Show('home')"; Foto '3-pastel-koyu'
+          & $c "SetStyle('sade')"; Foto '4-sade-koyu-ayarlar'
+          & $c "Show('home')"; Foto '5-sade-koyu'
+          & $c "SetMode('acik')"; & $c "Show('home')"; Foto '6-sade-acik'
       - name: Ekran goruntulerini depoya koy (docs/windows-test)
         if: always()
         shell: bash

@@ -2,6 +2,10 @@
 @font-face{font-family:'Nunito';src:url(fonts/Nunito-ExtraBold.ttf) format('truetype');font-weight:800;font-style:normal}
 @font-face{font-family:'Nunito';src:url(fonts/Nunito-Black.ttf) format('truetype');font-weight:900;font-style:normal}
 @font-face{font-family:'Cormorant Garamond';src:url(fonts/CormorantGaramond-BoldItalic.ttf) format('truetype');font-weight:400 700;font-style:italic}
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk-Medium.ttf) format('truetype');font-weight:400 500;font-style:normal}
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk-SemiBold.ttf) format('truetype');font-weight:600;font-style:normal}
+@font-face{font-family:'Space Grotesk';src:url(fonts/SpaceGrotesk-Bold.ttf) format('truetype');font-weight:700 900;font-style:normal}
+@font-face{font-family:'JetBrains Mono';src:url(fonts/JetBrainsMono-Medium.ttf) format('truetype');font-weight:400 700;font-style:normal}
 /* Olcek: widget tasarim boyutunda (--ww x --hh) cizilir, yerel kabuk --z ile ekrana gore kucultur.
    (Yakinlastirma yerine transform: WebKit'in en kucuk yazi siniri devreye girmez, oranlar bozulmaz) */
 html.host{--z:1;--ww:440px;--hh:760px;overflow:hidden;height:100%;background:transparent!important}

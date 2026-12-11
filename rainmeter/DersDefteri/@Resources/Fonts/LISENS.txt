@@ -1,2 +1,2 @@
-Nunito (Vernon Adams, Cyreal), Cormorant Garamond (Christian Thalmann) ve Inter (Rasmus Andersson) fontlari
-SIL Open Font License 1.1 ile dagitilir: https://openfontlicense.org
+Nunito (Vernon Adams, Cyreal), Cormorant Garamond (Christian Thalmann), Space Grotesk (Florian Karsten)
+ve JetBrains Mono (JetBrains) fontlari SIL Open Font License 1.1 ile dagitilir: https://openfontlicense.org

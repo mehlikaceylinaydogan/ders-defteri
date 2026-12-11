@@ -7,7 +7,10 @@ KEYS = ['Ink', 'HeadInk', 'Pink', 'Pink2', 'Berry', 'Red', 'Mute', 'Line', 'Soft
        [f'Dot{i}' for i in range(1, 9)] + ['Card', 'OnAcc']
 
 
-def h(x): return ','.join(str(int(x[i:i + 2], 16)) for i in (0, 2, 4))
+BASE_G = {'koyu': {'hbg': '#141518', 'hfg': '#f4f3ee', 'hline': '#2b2e34'}, 'acik': {'hbg': '#18191c', 'hfg': '#f4f3ee', 'hline': '#18191c'}}
+
+
+def h(x): x = x.lstrip('#'); return ','.join(str(int(x[i:i + 2], 16)) for i in (0, 2, 4))
 
 
 def P(*v): return dict(zip(KEYS, v))
@@ -28,32 +31,30 @@ PASTEL_ACIK = {  # bugune kadarki renkler (degismedi)
 BASE = {
     ('pastel', 'koyu'): dict(Ink='f5dce7', HeadInk='fff0f6', Red='ff7fae', Mute='bf91a6', Line='4a3340', Soft='3a2630', Paper='24171d',
                              Card='2e1e25', OnAcc='2a1720', Desk='1a1015', PLine='3e2a33', Hole='4a3340'),
-    ('sade', 'acik'): dict(Ink='2b3038', HeadInk='12161c', Red='b42318', Mute='7d8591', Line='e2e5e9', Soft='f1f3f5', Paper='f7f8fa',
-                           Card='ffffff', OnAcc='ffffff', Pink='eceef1', Desk='eef0f3', PLine='eceef1', Margin='c9ced6', Hole='dfe3e8'),
-    ('sade', 'koyu'): dict(Ink='d9dde3', HeadInk='f2f4f7', Red='f97066', Mute='848c98', Line='363b43', Soft='2a2f36', Paper='1b1e23',
-                           Card='23272e', OnAcc='14171b', Pink='2a2e35', Desk='16181c', PLine='2e333a', Margin='4a515b', Hole='363b43'),
+    ('sade', 'acik'): dict(Ink='1d1f23', HeadInk='121316', Red='d6382b', Mute='74777e', Line='e2e2dd', Soft='ebebe7', Paper='f2f2ef', Card='ffffff', OnAcc='141518', Pink='ebebe7', Desk='e6e6e2', PLine='ebebe7', Margin='d2d2cc', Hole='e2e2dd'),
+    ('sade', 'koyu'): dict(Ink='e7e6e1', HeadInk='f4f3ee', Red='ff6b5e', Mute='7d8189', Line='2b2e34', Soft='23262b', Paper='141518', Card='1c1e22', OnAcc='141518', Pink='23262b', Desk='101114', PLine='25282d', Margin='3a3d44', Hole='2b2e34'),
 }
 TONE = {  # pastel koyu: (Pink, Pink2, Berry)
     ('pastel', 'koyu'): {'pembe': ('5a3445', 'e58fb1', 'f29bc0'), 'mavi': ('2f4766', '8cb6e4', '9cc2f0'), 'yesil': ('2f5240', '8ec69e', '96d3a8'),
                          'sari': ('5a4a22', 'ecc86e', 'f0cf72'), 'lila': ('47385f', 'b89ce0', 'c4a9ee')},
-    # sade: grafit, petrol, haki, lacivert, kiremit
-    ('sade', 'acik'): {'pembe': '3f4a5a', 'mavi': '2f6b66', 'yesil': '5f6440', 'sari': '2f4a6d', 'lila': '9a4f33'},
-    ('sade', 'koyu'): {'pembe': 'a9b3c1', 'mavi': '7cc0b8', 'yesil': 'b8bd8e', 'sari': '8fb0dc', 'lila': 'e3987d'},
+    # sade (Grafit): (dolgu vurgusu, yazi vurgusu). pembe=limon, mavi=turkuaz, yesil=nane, sari=kehribar, lila=mor
+    ('sade', 'acik'): {'pembe': ('c6ef4e', '4d6b00'), 'mavi': ('5ec8f2', '00709a'), 'yesil': ('5ee0a0', '0d7a4a'), 'sari': ('f5b83d', '8f6200'), 'lila': ('b49cff', '6a4fc9')},
+    ('sade', 'koyu'): {'pembe': ('c6ef4e', 'c6ef4e'), 'mavi': ('5ec8f2', '5ec8f2'), 'yesil': ('5ee0a0', '5ee0a0'), 'sari': ('f5b83d', 'f5b83d'), 'lila': ('b49cff', 'b49cff')},
 }
 # sade: ders renkleri sakin ve birbirinden ayrilir
-SADE_DOTS = {'acik': ['3f4a5a', '2f6b66', '2f4a6d', '9a4f33', '5f6440', '6b5b8a', '8a6d3b', '4f7a94'],
-             'koyu': ['a9b3c1', '7cc0b8', '8fb0dc', 'e3987d', 'b8bd8e', 'b4a4d6', 'd4b27a', '8cc0dc']}
+SADE_DOTS = {'acik': ['e0623d', '2f86d6', '1e9e66', '7e5cc4', 'c98e0a', 'd0517f', '5b6b7a', '8a6d3b'],
+             'koyu': ['ff8a65', '64b5f6', '5ee0a0', 'b39ddb', 'ffd54f', 'f48fb1', 'a9b3c1', 'd4b27a']}
 DOTS = {'pastel': ['229,143,177', '140,182,228', '142,198,158', '236,200,110', '184,156,224'],
-        'sade': [h(x) for x in ('5b6573', '2f6b66', '6b7048', '2f4a6d', 'a45a3c')]}
+        'sade': [h(x) for x in ('c6ef4e', '5ec8f2', '5ee0a0', 'f5b83d', 'b49cff')]}
 RING = {'pastel': ['185,85,127', '74,120,178', '74,140,96', '176,132,30', '128,92,180'],
-        'sade': [h(x) for x in ('3f4a5a', '24524e', '4d5234', '22384f', '7d3f28')]}
-NAMES = {'pastel': ['Pembe', 'Mavi', 'Yeşil', 'Sarı', 'Lila'], 'sade': ['Grafit', 'Petrol', 'Haki', 'Lacivert', 'Kiremit']}
+        'sade': [h(x) for x in ('4d6b00', '00709a', '0d7a4a', '8f6200', '6a4fc9')]}
+NAMES = {'pastel': ['Pembe', 'Mavi', 'Yeşil', 'Sarı', 'Lila'], 'sade': ['Limon', 'Turkuaz', 'Nane', 'Kehribar', 'Mor']}
 
 STYLE_VARS = {
     'pastel': dict(FontHead='Cormorant Garamond', HeadStyle='Italic', HScale='1', FontBody='Nunito', W7='700', W8='800', W9='900',
-                   FrameW='3', ScA='255', IconHide='0', TitleX='50', PanelR='20', HeadR='19', CardR='16', PillR='14', BoxR='14', TkR='10', SwR='10', HoleA='255'),
-    'sade': dict(FontHead='Inter', HeadStyle='Normal', HScale='0.8', FontBody='Inter', W7='500', W8='600', W9='600',
-                 FrameW='1', ScA='0', IconHide='1', TitleX='18', PanelR='12', HeadR='11', CardR='10', PillR='6', BoxR='6', TkR='5', SwR='4', HoleA='0'),
+                   BowW='30', BowH='20', BowY='20', FrameW='3', ScA='255', IconHide='0', TitleX='50', PanelR='20', HeadR='19', CardR='16', PillR='14', BoxR='14', TkR='10', SwR='10', HoleA='255'),
+    'sade': dict(FontHead='Space Grotesk', HeadStyle='Normal', HScale='0.8', FontBody='Space Grotesk', W7='500', W8='600', W9='600',
+                 BowW='28', BowH='28', BowY='17', FrameW='1', ScA='0', IconHide='0', TitleX='50', PanelR='12', HeadR='11', CardR='10', PillR='6', BoxR='6', TkR='5', SwR='4', HoleA='0'),
 }
 
 
@@ -68,9 +69,9 @@ def pal(style, mode, tone):
         for i in range(1, 9):
             p[f'Dot{i}'] = PASTEL_ACIK[tone][f'Dot{i}']
     else:
-        p.update(Pink2=h(t), Berry=h(t))
+        p.update(Pink2=h(t[0]), Berry=h(t[1]))
         dots = SADE_DOTS[mode]
-        first = TONE[style, mode][tone]
+        first = t[0]
         dots = [first] + [d for d in dots if d != first][:7]
         for i, d in enumerate(dots, 1):
             p[f'Dot{i}'] = h(d)
@@ -89,12 +90,17 @@ def tema_vars(style, mode, tone):
     p = pal(style, mode, tone)
     v.update(p)
     sade, koyu = style == 'sade', mode == 'koyu'
-    v['HeadBg'] = p['Card'] if sade else p['Pink']
+    g = BASE_G[mode]
+    v['HeadBg'] = h(g['hbg']) if sade else p['Pink']
+    v['HeadFg'] = h(g['hfg']) if sade else p['HeadInk']
+    v['HeadLine'] = h(g['hline']) if sade else p['Line']
     v['Frame'] = p['Line'] if sade else p['Pink']
     v['HeadCol'] = p['HeadInk'] if sade else p['Berry']
-    v['PillF'] = p['Soft'] if sade else ('0,0,0,70' if koyu else '255,255,255,140')
-    v['PillH'] = p['Line'] if sade else ('0,0,0,130' if koyu else '255,255,255,255')
-    v['PillS'] = p['Line'] + (',255' if sade else ',0')
+    v['PillF'] = h(g['hbg']) if sade else ('0,0,0,70' if koyu else '255,255,255,140')
+    v['PillH'] = h('26292e') if sade else ('0,0,0,130' if koyu else '255,255,255,255')
+    v['PillS'] = (h('3a3d44') + ',255') if sade else p['Line'] + ',0'
+    v['BodyS'] = p['Line'] + (',255' if sade else ',0')
+    v['HeadImg'] = ('bas' if sade else 'kurdele') + v['ImgSfx']
     for i in range(5):
         v[f'SwF{i + 1}'] = DOTS[style][i]
         v[f'SwS{i + 1}'] = RING[style][i]

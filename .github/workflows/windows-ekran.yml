@@ -20,6 +20,7 @@ jobs:
           New-Item -ItemType Directory -Force $sk | Out-Null
           Copy-Item -Recurse rainmeter\DersDefteri $sk
           Start-Process $rm; Start-Sleep 10
+          & $rm '!WriteKeyValue' 'Rainmeter' 'Logging' '1' "$env:APPDATA\Rainmeter\Rainmeter.ini"; & $rm '!RefreshApp'; Start-Sleep 6
           foreach ($c in 'Clock','System','Disk','Network','Welcome') { & $rm '!DeactivateConfig' "illustro\$c" }
           & $rm '!ActivateConfig' 'DersDefteri' 'DersDefteri.ini'; Start-Sleep 5
           & $rm '!Move' '20' '10' 'DersDefteri'; Start-Sleep 1

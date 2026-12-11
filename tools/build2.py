@@ -69,7 +69,8 @@ for st in tema.STYLES:
             else:
                 sade_icon(tema.pal(st, md, t), md).save(f'{base}/{R}/Images/defter{sfx}.png')
                 shutil.copy(f'{base}/{R}/Images/kurdele.png', f'{base}/{R}/Images/kurdele{sfx}.png')
-open(f'{base}/{R}/Tema.inc', 'w', encoding='utf-8', newline='\r\n').write('[Variables]\n' + ''.join(f'{k}={v}\n' for k, v in tema.tema_vars('pastel', 'acik', 'pembe').items()))
+# UTF-16 like the other files: Rainmeter's !WriteKeyValue keeps Turkish letters only in UTF-16 files
+open(f'{base}/{R}/Tema.inc', 'w', encoding='utf-16', newline='\r\n').write('[Variables]\n' + ''.join(f'{k}={v}\n' for k, v in tema.tema_vars('pastel', 'acik', 'pembe').items()))
 lua = open(f'{src}/DersDefteri.lua', encoding='utf-8').read()
 if GENERIC:
     import re as _re

@@ -44,7 +44,7 @@ UI = {
  'Defterim': 'Notebook', 'Ders Defteri': 'Ders Defteri', 'Dersi kaldır': 'Remove course', 'Derslerim': 'My courses',
  'Düzenle': 'Edit', 'Enter: yeni satır   ·   Esc: bitir   ·   yazıya dokun: düzenle': 'Enter: new line   ·   Esc: finish   ·   tap text: edit',
  'Fikir ver': 'Ideas', 'Görünüm': 'Look', 'Kenarda sallanma': 'Gentle sway', 'Küçült': 'Hide', 'Lila': 'Lilac', 'Mavi': 'Blue',
- 'Moodle bağlantısı': 'Moodle link', 'Pembe': 'Pink', 'Renk': 'Colour', 'Sari': 'Yellow', 'Sil': 'Delete', 'Yaklaşan': 'Upcoming',
+ 'Moodle bağlantısı': 'Moodle link', 'Pembe': 'Pink', 'Renk': 'Colour', 'Tasarım': 'Style', 'Mod': 'Mode', 'Pastel': 'Pastel', 'Sade': 'Minimal', 'Açık': 'Light', 'Koyu': 'Dark', 'Sari': 'Yellow', 'Sil': 'Delete', 'Yaklaşan': 'Upcoming',
  'Yaptım': 'Done', 'Anahtar': 'Key', 'Yenile': 'Refresh', 'Yesil': 'Green',
  "Şifreni değil, Moodle'ın verdiği kişisel takvim bağlantısını kullanır. Bu bağlantıyı kimseyle paylaşma.":
    "Uses the personal calendar link Moodle gives you, not your password. Don't share this link with anyone.",

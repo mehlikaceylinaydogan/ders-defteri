@@ -31,7 +31,7 @@ jobs:
             $b = [Windows.Forms.SystemInformation]::VirtualScreen
             $bmp = New-Object Drawing.Bitmap 440, 800
             $g = [Drawing.Graphics]::FromImage($bmp)
-            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $g.CopyFromScreen($b.Right - 440, $b.Top, 0, 0, $bmp.Size)
             $bmp.Save("ekran\$ad.png"); $g.Dispose(); $bmp.Dispose()
           }
           $c = { param($f) & $rm '!CommandMeasure' 'MeasureScript' $f 'DersDefteri' }

@@ -2,6 +2,7 @@
 local events = {}
 local courses = {}
 local started = false
+local restoredView = nil  -- gorunum/dil degisince yenilenen sayfa, acik oldugu gorunumle geri gelir
 local offset = 0
 local view = 'mini'
 local cur = 1
@@ -219,6 +220,7 @@ function Initialize()
   if V('StartView') ~= '' then
     local sv = V('StartView')
     SKIN:Bang('!WriteKeyValue', 'Variables', 'StartView', '', V('@') .. 'Variables.inc')
+    restoredView = sv
     Show(sv)
   end
   local url = V('MoodleURL')
@@ -752,7 +754,7 @@ function Update()
     SKIN:Bang('!ZPos', '-2')
     SKIN:Bang('!Draggable', '0')
     SKIN:Bang('!Move', tostring(x + w - 410), tostring(y + 8))
-    Show('mini')
+    if restoredView then Show(restoredView) else Show('mini') end
   end
   if not lastSync and V('MoodleURL') ~= '' and err ~= 'notexport' and os.time() - loadStart > 40 then
     if tries < 3 then

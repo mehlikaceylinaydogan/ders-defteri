@@ -11,6 +11,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - run: choco install rainmeter -y --no-progress
       - name: Widget'i ac ve ekran goruntusu al
         shell: powershell
@@ -41,8 +43,14 @@ jobs:
           & $c "writeTheme('pembe','sade','acik')"; & $rm '!DeactivateConfig' 'DersDefteri'; Start-Sleep 2
           & $rm '!ActivateConfig' 'DersDefteri' 'DersDefteri.ini'; Start-Sleep 5; & $rm '!Move' '20' '10' 'DersDefteri'; Foto '4-sade-yeniden-ac'
           & $c "Show('home')"; Foto '5-sade-home'
-          Get-Content (Join-Path $sk 'DersDefteri\@Resources\Tema.inc') | Select-Object -First 12
-          Get-Content (Join-Path $sk 'DersDefteri\@Resources\Variables.inc')
+          # karsilastirma: main'deki eski surum de yenilemeden sonra kayboluyor mu?
+          & $rm '!DeactivateConfig' 'DersDefteri'; Start-Sleep 2
+          New-Item -ItemType Directory -Force eski | Out-Null
+          git archive origin/main rainmeter/DersDefteri -o eski.zip; Expand-Archive eski.zip eski
+          Copy-Item -Recurse eski\rainmeter\DersDefteri (Join-Path $sk 'DersEski')
+          & $rm '!ActivateConfig' 'DersEski' 'DersDefteri.ini'; Start-Sleep 5; & $rm '!Move' '20' '10' 'DersEski'
+          & $rm '!CommandMeasure' 'MeasureScript' "Show('home')" 'DersEski'; Foto '6-eski-home'
+          & $rm '!Refresh' 'DersEski'; Start-Sleep 4; Foto '7-eski-yenile'
           Get-ChildItem "$env:APPDATA\Rainmeter" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
       - name: Ekran goruntulerini depoya koy (docs/windows-test)
         if: always()

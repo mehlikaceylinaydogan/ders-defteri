@@ -14,15 +14,12 @@ local err = nil
 local notes = {}
 local npage = 0
 local editing = nil
-local names = {
-  ['ENGL105.02'] = 'Introduction to Literary Forms I',
-  ['PE 151.06'] = 'Pilates I',
-  ['SPA 201.01'] = 'Pre-Intermediate Spanish I',
-  ['TR 203.03'] = 'IT for Translators',
-  ['TR 215.01'] = 'Technical Translation',
-  ['TR 407.01'] = 'Translation of Prose Fiction',
-}
-local order = {'SPA 201.01','ENGL105.02','PE 151.06','TR 203.03','TR 215.01','TR 407.01'}
+local names = {}
+local order = {}
+
+THEMES = {'pembe','mavi','yesil','sari','lila'}
+-- Tasarim (pastel / sade) x mod (acik / koyu) x renk: build2.py bu tabloyu tools/tema.py'den doldurur
+-- @PALETTES@
 
 local function V(name) return SKIN:GetVariable(name) or '' end
 local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
@@ -196,8 +193,16 @@ function Initialize()
   -- after a reinstall the skin comes back pink: put the saved colour back
   -- after a reinstall the skin comes back pink and Turkish: put the saved colour and language back
   local again = false
+  -- tema dosyasi: "renk|tasarim|mod" (eski kurulumlarda yalnizca "renk")
   local want = readPref(themePath())
-  if want and PALETTES[want] and want ~= V('Theme') and writeTheme(want) then again = true end
+  if want then
+    local th, st, md = want:match('^(%a+)|?(%a*)|?(%a*)$')
+    local cth, cst, cmd = curTheme()
+    th = th or cth
+    st = (st == 'sade') and 'sade' or 'pastel'
+    md = (md == 'koyu') and 'koyu' or 'acik'
+    if PALETTES[st .. '/' .. md .. '/' .. th] and (th ~= cth or st ~= cst or md ~= cmd) and writeTheme(th, st, md) then again = true end
+  end
   local lang = readPref(langPath())
   if (lang == 'tr' or lang == 'en') and lang ~= V('Lang') and writeLang(lang) then again = true end
   if again then
@@ -210,6 +215,11 @@ function Initialize()
   for _, x in ipairs(custom) do
     if not hidden[x.code] and not hasCourse(x.code) then courses[#courses + 1] = x.code end
     if x.name ~= '' then names[x.code] = x.name end
+  end
+  if V('StartView') ~= '' then
+    local sv = V('StartView')
+    SKIN:Bang('!WriteKeyValue', 'Variables', 'StartView', '', V('@') .. 'Variables.inc')
+    Show(sv)
   end
   local url = V('MoodleURL')
   if url == '' then
@@ -503,7 +513,7 @@ local function drawHome(now)
       set('K' .. i .. 'M', (d < 0 and (V('TxtLate') .. ' \194\183 ') or '') .. e.code)
       set('K' .. i .. 'Col', hot and V('Red') or V('Berry'))
       set('K' .. i .. 'Line', hot and V('Red') or V('Line'))
-      set('K' .. i .. 'Fill', hot and V('Soft') or '255,255,255')
+      set('K' .. i .. 'Fill', hot and V('Soft') or V('Card'))
       set('K' .. i .. 'Go', tostring(courseIndex(e.code) or 0))
       set('K' .. i .. 'Tk', '\226\156\147')
       cards[i] = e
@@ -555,7 +565,7 @@ local function drawCourse(now)
       local dn = isDone(e)
       prow[i] = e
       set('P' .. i .. 'T', e.title)
-      set('P' .. i .. 'Box', dn and '\226\153\165' or '\226\153\161')
+      set('P' .. i .. 'Box', V('Style') == 'sade' and (dn and '\226\152\145' or '\226\152\144') or (dn and '\226\153\165' or '\226\153\161'))
       set('P' .. i .. 'Pat', dn and '.+' or '(?!)')
       set('P' .. i .. 'TCol', dn and V('Mute') or V('Ink'))
       set('P' .. i .. 'L', dn and (isSent(e) and V('TxtSent') or V('TxtDone')) or left(d))
@@ -576,7 +586,7 @@ local function drawCourse(now)
     local n = notes[base + i]
     if n then
       set('N' .. i .. 'T', n.text)
-      set('N' .. i .. 'Box', n.done and '\226\153\165' or '\226\153\161')
+      set('N' .. i .. 'Box', V('Style') == 'sade' and (n.done and '\226\152\145' or '\226\152\144') or (n.done and '\226\153\165' or '\226\153\161'))
       set('N' .. i .. 'Pat', n.done and '.+' or '(?!)')
       set('N' .. i .. 'Col', n.done and V('Mute') or V('Ink'))
       set('N' .. i .. 'X', '\195\151')
@@ -608,10 +618,15 @@ local function drawSettings(now)
   else set('KeyInfo', V('TxtKeyHow')) end
   set('BobTxt', (tonumber(V('Bob')) or 1) > 0 and V('TxtOn') or V('TxtOff'))
   for i, t in ipairs(THEMES) do set('Sw' .. i .. 'A', t == V('Theme') and '255' or '0') end
+  local sade, koyu = V('Style') == 'sade', V('Mode') == 'koyu'
+  set('StPF', sade and V('Soft') or V('Pink2')); set('StPT', sade and V('Berry') or V('OnAcc'))
+  set('StSF', sade and V('Pink2') or V('Soft')); set('StST', sade and V('OnAcc') or V('Berry'))
+  set('MdAF', koyu and V('Soft') or V('Pink2')); set('MdAT', koyu and V('Berry') or V('OnAcc'))
+  set('MdKF', koyu and V('Pink2') or V('Soft')); set('MdKT', koyu and V('OnAcc') or V('Berry'))
   local en = V('Lang') == 'en'
   set('LgTr', (en and '' or '\226\156\147 ') .. 'T\195\188rk\195\167e')
   set('LgEn', (en and '\226\156\147 ' or '') .. 'English')
-  set('PanelH', '680')
+  set('PanelH', '760')
 end
 
 function Draw()
@@ -642,6 +657,7 @@ function Show(v)
     if v == 'home' then SKIN:Bang('!ShowMeterGroup', 'Home')
     elseif v == 'course' then SKIN:Bang('!ShowMeterGroup', 'Course')
     elseif v == 'settings' then SKIN:Bang('!ShowMeterGroup', 'Settings') end
+    if V('IconHide') == '1' then SKIN:Bang('!HideMeter', 'MeterBow') end
   end
   Draw()
 end
@@ -806,24 +822,42 @@ end
 
 -- ---------- colour themes ----------
 function themePath() return V('SETTINGSPATH') .. 'DersDefteri-tema.txt' end
-function writeTheme(name)
-  local p = PALETTES[name]
+function curTheme()
+  local st = V('Style'); if st ~= 'sade' then st = 'pastel' end
+  local md = V('Mode'); if md ~= 'koyu' then md = 'acik' end
+  local th = V('Theme'); if th == '' then th = 'pembe' end
+  return th, st, md
+end
+function writeTheme(th, st, md)
+  local p = PALETTES[st .. '/' .. md .. '/' .. th]
   if not p then return false end
   -- Rainmeter's own bang, not io.open: Lua cannot open paths with letters like ç, ğ, ş, ö, ü
   -- (a Windows user name such as "Çağla"), so the colour would never change there
   local inc = V('@') .. 'Tema.inc'
-  SKIN:Bang('!WriteKeyValue', 'Variables', 'Theme', name, inc)
-  SKIN:Bang('!WriteKeyValue', 'Variables', 'ImgSfx', name == 'pembe' and '' or ('-' .. name), inc)
-  for _, k in ipairs(PALETTE_KEYS) do SKIN:Bang('!WriteKeyValue', 'Variables', k, p[k], inc) end
+  for k, v in pairs(p) do SKIN:Bang('!WriteKeyValue', 'Variables', k, v, inc) end
   return true
+end
+local function applyTheme(th, st, md)
+  local f = io.open(themePath(), 'w')
+  if f then f:write(th .. '|' .. st .. '|' .. md .. '\n'); f:close() end
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'StartView', 'settings', V('@') .. 'Variables.inc')
+  if writeTheme(th, st, md) then SKIN:Bang('!Refresh') end
 end
 
 function SetTheme(i)
-  local name = THEMES[i]
-  if not name or name == V('Theme') then return end
-  local f = io.open(themePath(), 'w')
-  if f then f:write(name .. '\n'); f:close() end
-  if writeTheme(name) then SKIN:Bang('!Refresh') end
+  local th, st, md = curTheme()
+  if not THEMES[i] or THEMES[i] == th then return end
+  applyTheme(THEMES[i], st, md)
+end
+
+function SetStyle(v)
+  local th, st, md = curTheme()
+  if v ~= st then applyTheme(th, v, md) end
+end
+
+function SetMode(v)
+  local th, st, md = curTheme()
+  if v ~= md then applyTheme(th, st, v) end
 end
 
 -- ---------- language ----------

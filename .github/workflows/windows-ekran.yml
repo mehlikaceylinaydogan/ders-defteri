@@ -1,0 +1,53 @@
+name: Windows ekran goruntusu
+on:
+  workflow_dispatch:
+  push:
+    paths: ['rainmeter/**', '.github/workflows/windows-ekran.yml']
+jobs:
+  rainmeter:
+    # Rainmeter'i kurar, defteri acar; Pastel/Sade ve acik/koyu gorunumlerin ekran goruntusunu alir
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: choco install rainmeter -y --no-progress
+      - name: Widget'i ac ve ekran goruntusu al
+        shell: powershell
+        run: |
+          $rm = 'C:\Program Files\Rainmeter\Rainmeter.exe'
+          $sk = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Rainmeter\Skins'
+          New-Item -ItemType Directory -Force $sk | Out-Null
+          Copy-Item -Recurse rainmeter\DersDefteri $sk
+          Start-Process $rm; Start-Sleep 10
+          foreach ($c in 'Clock','System','Disk','Network','Welcome') { & $rm '!DeactivateConfig' "illustro\$c" }
+          & $rm '!ActivateConfig' 'DersDefteri' 'DersDefteri.ini'; Start-Sleep 5
+          & $rm '!Move' '20' '10' 'DersDefteri'; Start-Sleep 1
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          New-Item -ItemType Directory -Force ekran | Out-Null
+          function Foto($ad) {
+            Start-Sleep 4
+            $b = [Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object Drawing.Bitmap 440, 800
+            $g = [Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save("ekran\$ad.png"); $g.Dispose(); $bmp.Dispose()
+          }
+          $c = { param($f) & $rm '!CommandMeasure' 'MeasureScript' $f 'DersDefteri' }
+          & $c "Show('home')"; Foto '1-pastel-acik'
+          & $c "SetMode('koyu')"; Start-Sleep 3; & $c "Show('home')"; Foto '2-pastel-koyu'
+          & $c "SetStyle('sade')"; Start-Sleep 3; & $c "Show('home')"; Foto '3-sade-koyu'
+          & $c "SetMode('acik')"; Foto '4-sade-acik-ayarlar'
+          & $c "Show('home')"; Foto '5-sade-acik'
+          & $c "Show('mini')"; Foto '6-sade-acik-mini'
+          Get-ChildItem "$env:APPDATA\Rainmeter" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
+      - name: Ekran goruntulerini depoya koy (docs/windows-test)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p docs/windows-test && cp ekran/*.png docs/windows-test/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/windows-test
+          git commit -m "Windows ekran goruntuleri [skip ci]" || exit 0
+          git push

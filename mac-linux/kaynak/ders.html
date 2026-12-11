@@ -148,6 +148,37 @@ dialog h4{margin:0 0 8px;font-size:18px;font-weight:900}
 dialog label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
 dialog textarea{min-height:100px;resize:vertical}
 .drow{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+
+/* ---- Tasarim: Sade (sakin renkler, duz baslik, el yazisi ve kurdele yok) ---- */
+.ms{display:none}
+:root[data-style=sade]{--bg:light-dark(#f7f8fa,#1b1e23);--ink:light-dark(#2b3038,#d9dde3);--mute:light-dark(#7d8591,#848c98);--line:light-dark(#e2e5e9,#363b43);--soft:light-dark(#f1f3f5,#2a2f36);--pink:light-dark(#eceef1,#2a2e35);--pink2:light-dark(#3f4a5a,#a9b3c1);--berry:light-dark(#3f4a5a,#a9b3c1);--red:light-dark(#b42318,#f97066);--orange:light-dark(#2f4a6d,#8fb0dc);--desk:light-dark(#eef0f3,#16181c);--card:light-dark(#fff,#23272e);--onacc:light-dark(#fff,#14171b)}
+[data-style=sade] body{font-family:Inter,"Segoe UI",system-ui,sans-serif}
+[data-style=sade] .mini .mp{display:none}[data-style=sade] .mini .ms{display:block}
+[data-style=sade] .mini svg{filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+[data-style=sade] .mini .badge{border-color:var(--card)}
+[data-style=sade] .panel{border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.18)}
+[data-style=sade] .ph{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:12px 10px 12px 16px}
+[data-style=sade] .ph::after,[data-style=sade] .ph svg{display:none}
+[data-style=sade] .ph b{font:600 20px/1 Inter,system-ui,sans-serif;letter-spacing:-.2px}
+[data-style=sade] .ph button{background:var(--soft);border:1px solid var(--line);border-radius:8px;height:30px;font-weight:600;font-size:13px;color:var(--ink)}
+[data-style=sade] .ph button:hover{background:var(--line)}
+[data-style=sade] .lbl{font-family:Inter,system-ui,sans-serif!important;font-style:normal;font-size:15px!important;font-weight:600!important;color:var(--ink)!important}
+[data-style=sade] .card{border-radius:10px!important;background:var(--card)}
+[data-style=sade] .btn{border-radius:8px!important;color:var(--onacc)}
+[data-style=sade] .chip{border-radius:8px;border-width:1px}
+[data-style=sade] .chip.on{color:var(--onacc)}
+[data-style=sade] .seg button.on{color:var(--onacc)}
+[data-style=sade] .pb{scrollbar-color:var(--line) transparent}[data-style=sade] .pb::-webkit-scrollbar-thumb{background:var(--line)}
+[data-style=sade] .pb.paper{--bg:var(--card);--ink:light-dark(#2b3038,#d9dde3);--mute:light-dark(#7d8591,#848c98);--soft:light-dark(#f1f3f5,#2a2f36);--line:light-dark(#e2e5e9,#363b43);--berry:light-dark(#3f4a5a,#a9b3c1);--red:light-dark(#b42318,#f97066);color-scheme:inherit;padding-left:16px;background:var(--card)!important}
+[data-style=sade] .paper .chead h2{font:600 22px/1.1 Inter,system-ui,sans-serif;color:var(--ink)}
+[data-style=sade] .paper details.sec>summary{font:600 15px/1.2 Inter,system-ui,sans-serif;color:var(--ink)}
+[data-style=sade] .paper details.sec>summary::before{content:'▸';font:600 12px Inter,sans-serif;color:var(--mute)}
+[data-style=sade] .paper details.sec[open]>summary::before{content:'▾'}
+[data-style=sade] .paper .item{border-bottom:1px solid var(--line)}
+[data-style=sade] .paper .qa{background:var(--soft);border-color:var(--line);border-radius:8px}
+[data-style=sade] .paper input[type=text],[data-style=sade] .paper input[type=datetime-local]{background:var(--card);color:var(--ink)}
+.gor{display:flex;align-items:center;gap:8px;margin:8px 0}.gor>span{width:76px;color:var(--mute);font-size:13.5px;font-weight:700}
+.gor .seg button{min-width:64px;padding:5px 10px}
 </style>
 </head>
 <body>
@@ -157,7 +188,8 @@ dialog textarea{min-height:100px;resize:vertical}
   <button class="btn" id="install" hidden>Masaüstüne kur</button>
 </div>
 <button class="mini" id="mini" aria-label="Defteri aç">
-  <svg viewBox="0 0 110 130" aria-hidden="true">
+  <svg class="ms" viewBox="0 0 110 130" aria-hidden="true"><rect x="14" y="8" width="84" height="110" rx="8" style="fill:var(--pink2)"/><rect x="30" y="8" width="68" height="110" rx="8" style="fill:var(--card);stroke:var(--pink2)" stroke-width="4"/><g style="fill:var(--line)"><rect x="44" y="40" width="40" height="6" rx="3"/><rect x="44" y="56" width="40" height="6" rx="3"/><rect x="44" y="72" width="26" height="6" rx="3"/></g></svg>
+  <svg class="mp" viewBox="0 0 110 130" aria-hidden="true">
     <rect x="18" y="12" width="84" height="110" rx="12" fill="#e58fb1"/>
     <rect x="14" y="8" width="84" height="110" rx="12" fill="#f7c6d9"/>
     <path d="M14 104h84v2a12 12 0 0 1-12 12H26a12 12 0 0 1-12-12z" fill="#fff" opacity=".55"/>
@@ -214,6 +246,12 @@ function seed(){
 }
 let S,sel=null,kind='task',undoSnap=null,view='main',ideaText='',isOpen=false,widget=false,syncing=false;
 try{S=JSON.parse(localStorage.getItem('dd-state'))}catch(e){}
+/* gorunum: tasarim (pastel / sade) ve mod (acik / koyu); secilmediyse mod sistemi izler */
+let G={};try{G=JSON.parse(localStorage.getItem('dd-gorunum'))||{}}catch(e){}
+if(G.style!=='sade')G.style='pastel';if(G.mode!=='koyu'&&G.mode!=='acik')G.mode=matchMedia('(prefers-color-scheme: dark)').matches?'koyu':'acik';
+function applyLook(){const r=document.documentElement;r.dataset.style=G.style;r.dataset.theme=G.mode==='koyu'?'dark':'light'}
+applyLook();
+function saveLook(){try{localStorage.setItem('dd-gorunum',JSON.stringify(G))}catch(e){}applyLook();render()}
 if(!S||!Array.isArray(S.courses))S={upd:0,courses:[],md:null};
 const nk=s=>String(s||'').toLowerCase().replace(/ı/g,'i').replace(/i̇/g,'i').replace(/^\d{4}\/\d{4}-\d+\s*/,'').replace(/\s+/g,'');
 let tidied=false;
@@ -325,6 +363,8 @@ function settingsHTML(){
   <input type="file" id="mdFile" accept=".ics,text/calendar">
   ${cats.length?`<hr><h3>Moodle dersleri</h3><p class="st">Her Moodle dersi defterde bir derse bağlı. Adını ders sekmesindeki “Düzenle” ile değiştirebilirsin.</p><ul style="padding-left:20px;margin:6px 0">${cats.map(ct=>`<li>${esc(ct)} → <b>${esc(courseForCat(ct)?.name||'(bağlı değil)')}</b></li>`).join('')}</ul>`:''}
   <hr><h3>Görünüm</h3>
+  <div class="gor"><span>Tasarım</span><div class="seg"><button data-gs="pastel" class="${G.style!=='sade'?'on':''}">Pastel</button><button data-gs="sade" class="${G.style==='sade'?'on':''}">Sade</button></div></div>
+  <div class="gor"><span>Mod</span><div class="seg"><button data-gm="acik" class="${G.mode!=='koyu'?'on':''}">Açık</button><button data-gm="koyu" class="${G.mode==='koyu'?'on':''}">Koyu</button></div></div>
   <div class="row">${widget?'<button class="sm" id="toWindow">Normal pencereye dön</button>':desk?.window?'<button class="sm" id="goWidget">Yüzen widget yap</button>':'<span class="st">Yüzen widget masaüstü uygulamasında çalışır.</span>'}${desk?.notification?'<button class="sm" id="notifOn">Bildirim izinleri</button>':''}</div>
   </div>`;
 }
@@ -363,6 +403,8 @@ document.addEventListener('click',async e=>{
   const el=e.target.closest('button,[data-edit],input[type=checkbox]');if(!el)return;
   const d=el.dataset;
   if(el.id==='mini'){if(desk?.window&&!widget&&localStorage.getItem('dd-mode')!=='window'){if(await goWidget())return}setOpen(true);return}
+  if(d.gs){G.style=d.gs;saveLook();return}
+  if(d.gm){G.mode=d.gm;saveLook();return}
   if(d.c){sel=d.c;view='course';render();$('pb').scrollTop=0;return}
   if(d.go!==undefined){if(d.go){sel=d.go;view='course'}render();$('pb').scrollTop=0;return}
   if(d.k){const f=el.closest('form'),v=f.tx.value,tid=f.dataset.qa;kind=d.k;render();const nf=document.querySelector(`[data-qa="${tid}"]`);if(nf){nf.tx.value=v;nf.tx.focus()}return}

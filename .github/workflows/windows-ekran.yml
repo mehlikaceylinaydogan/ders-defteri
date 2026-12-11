@@ -36,11 +36,13 @@ jobs:
           }
           $c = { param($f) & $rm '!CommandMeasure' 'MeasureScript' $f 'DersDefteri' }
           & $c "Show('home')"; Foto '1-pastel-acik'
-          & $c "SetMode('koyu')"; Start-Sleep 3; & $c "Show('home')"; Foto '2-pastel-koyu'
-          & $c "SetStyle('sade')"; Start-Sleep 3; & $c "Show('home')"; Foto '3-sade-koyu'
-          & $c "SetMode('acik')"; Foto '4-sade-acik-ayarlar'
-          & $c "Show('home')"; Foto '5-sade-acik'
-          & $c "Show('mini')"; Foto '6-sade-acik-mini'
+          & $rm '!Refresh' 'DersDefteri'; Start-Sleep 4; Foto '2-sadece-yenile'
+          & $c "Show('home')"; Foto '3-yenile-sonra-home'
+          & $c "writeTheme('pembe','sade','acik')"; & $rm '!DeactivateConfig' 'DersDefteri'; Start-Sleep 2
+          & $rm '!ActivateConfig' 'DersDefteri' 'DersDefteri.ini'; Start-Sleep 5; & $rm '!Move' '20' '10' 'DersDefteri'; Foto '4-sade-yeniden-ac'
+          & $c "Show('home')"; Foto '5-sade-home'
+          Get-Content (Join-Path $sk 'DersDefteri\@Resources\Tema.inc') | Select-Object -First 12
+          Get-Content (Join-Path $sk 'DersDefteri\@Resources\Variables.inc')
           Get-ChildItem "$env:APPDATA\Rainmeter" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName -Tail 40 }
       - name: Ekran goruntulerini depoya koy (docs/windows-test)
         if: always()

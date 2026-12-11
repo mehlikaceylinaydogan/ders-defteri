@@ -1,3 +1,4 @@
+import re
 # Ders Defteri renkleri: tasarim (pastel / sade) x mod (acik / koyu) x renk.
 # build2.py bundan Tema.inc'i ve Lua'daki PALETTES tablosunu uretir.
 TONES = ['pembe', 'mavi', 'yesil', 'sari', 'lila']
@@ -56,6 +57,9 @@ STYLE_VARS = {
     'sade': dict(FontHead='Space Grotesk', HeadStyle='Normal', HScale='0.8', FontBody='Space Grotesk', W7='500', W8='600', W9='600',
                  BowW='28', BowH='28', BowY='17', FrameW='1', ScA='0', IconHide='0', TitleX='50', PanelR='12', HeadR='11', CardR='10', PillR='6', BoxR='6', TkR='5', SwR='4', HoleA='0'),
 }
+# Kose ve dugme sekilleri her tasarimda ayni (Pastel'deki gibi yuvarlak); Sade yalnizca renk ve yaziyi degistirir
+for _k in [k for k in STYLE_VARS['pastel'] if re.fullmatch(r'[A-Z][A-Za-z]*R2?', k) and k in STYLE_VARS['sade']]:
+    STYLE_VARS['sade'][_k] = STYLE_VARS['pastel'][_k]
 
 
 def pal(style, mode, tone):

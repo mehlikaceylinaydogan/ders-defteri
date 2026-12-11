@@ -53,8 +53,8 @@ def sade_icon(p, mode):
     S = 8
     im = Image.new('RGBA', (52 * S, 62 * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
-    d.rounded_rectangle((5 * S, 4 * S, 47 * S, 58 * S), 6 * S, fill=rgb(p['Pink2']) + (255,))
-    d.rounded_rectangle((13 * S, 4 * S, 47 * S, 58 * S), 6 * S, fill=rgb(p['Card']) + (255,), outline=rgb(p['Pink2']), width=int(2.2 * S))
+    d.rounded_rectangle((5 * S, 4 * S, 47 * S, 58 * S), 10 * S, fill=rgb(p['Pink2']) + (255,))
+    d.rounded_rectangle((13 * S, 4 * S, 47 * S, 58 * S), 10 * S, fill=rgb(p['Card']) + (255,), outline=rgb(p['Pink2']), width=int(2.2 * S))
     for y in (20, 28, 36):
         d.rounded_rectangle((20 * S, y * S, (40 if y != 36 else 33) * S, (y + 3) * S), 1.5 * S, fill=rgb(p['Line'] if mode == 'acik' else p['Mute']) + (255,))
     return im.resize((52, 62), Image.LANCZOS)

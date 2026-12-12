@@ -644,7 +644,7 @@ local function drawSettings(now)
   set('UniHow', table.concat(lines, '\n'))
   local act = (u and u.url ~= '') and '!ShowMeter' or '!HideMeter'
   SKIN:Bang(act, 'BtnUniGoBg'); SKIN:Bang(act, 'BtnUniGo')
-  set('PanelH', '830')
+  set('PanelH', '680')
 end
 
 -- ---------- okul seçimi ----------

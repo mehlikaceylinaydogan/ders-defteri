@@ -1,7 +1,7 @@
 """Ders Defteri'ndeki "Okulun" listesi: tek kaynak burası.
 
 Her okul: kimlik (yalnızca a-z), görünen ad, sistem, takvim sayfası (boşsa düğme gizlenir)
-ve öğrenciye Ayarlar'da gösterilen adım adım tarif (en çok 4 kısa satır). Yeni okul eklemek
+ve öğrenciye Ayarlar'da gösterilen adım adım tarif (en çok 3 kısa satır). Yeni okul eklemek
 için listeye bir satır ekle, sonra:
 
     python3 tools/okullar.py      # Mac/Linux kaynağındaki listeyi günceller
@@ -14,12 +14,10 @@ import json, pathlib, re
 
 def moodle(site):
     """Moodle okullarında bağlantı her yerde aynı yoldan alınır."""
-    return ([f"{site} › Takvim sayfasını aç",
-             "En alttaki Takvimi dışa aktar'a bas",
+    return ([f"{site} › Takvim › Takvimi dışa aktar",
              "Takvim URL'sini al de, bağlantıyı kopyala",
              "Burada Bağlantıyı değiştir'e yapıştır"],
-            [f"{site} › open the Calendar page",
-             "Tap Export calendar at the bottom",
+            [f"{site} › Calendar › Export calendar",
              "Tap Get calendar URL and copy the link",
              "Paste it here with Change link"])
 
@@ -37,13 +35,11 @@ OKULLAR = [
     ('sabanci', 'Sabancı', 'SUCourse+ (Moodle)', 'https://sucourse.sabanciuniv.edu/plus/calendar/export.php', moodle('SUCourse+')),
     ('ankara', 'Ankara', 'ANKUZEM (Moodle)', 'https://ankuzem.ankara.edu.tr/oys/calendar/export.php', moodle('ankuzem.ankara.edu.tr/oys')),
     ('ytu', 'YTÜ', 'Online Kampüs', 'https://onlinekampus.yildiz.edu.tr/',
-     (["Online Kampüs › Takvim sayfasını aç",
-       "iCal ya da Dışa aktar bağlantısını kopyala",
-       "Burada Bağlantıyı değiştir'e yapıştır",
+     (["Online Kampüs › Takvim › iCal / Dışa aktar bağlantısı",
+       "Bağlantıyı kopyala, Bağlantıyı değiştir'e yapıştır",
        "Bağlantı yoksa derslerini + Ders ekle ile ekle"],
-      ["Online Kampüs › open the Calendar page",
-       "Copy the iCal or Export link",
-       "Paste it here with Change link",
+      ["Online Kampüs › Calendar › iCal / Export link",
+       "Copy it and paste it with Change link",
        "No link? Add your courses with + Add course"])),
     ('itu', 'İTÜ', 'Ninova', '',
      (["Ninova takvim bağlantısı vermiyor",
@@ -53,13 +49,11 @@ OKULLAR = [
        "Add your courses below with + Add course",
        "Write homework on the course's notes page"])),
     ('diger', 'Diğer', 'iCal', '',
-     (["Okulunun ders sitesinde Takvim'i aç",
-       "Dışa aktar / iCal / .ics bağlantısını bul",
-       "Bağlantıyı kopyala",
+     (["Okulunun ders sitesi › Takvim › Dışa aktar (iCal)",
+       "Takvim bağlantısını kopyala",
        "Burada Bağlantıyı değiştir'e yapıştır"],
-      ["Open the Calendar on your school's course site",
-       "Find the Export / iCal / .ics link",
-       "Copy the link",
+      ["Your school's course site › Calendar › Export (iCal)",
+       "Copy the calendar link",
        "Paste it here with Change link"])),
 ]
 

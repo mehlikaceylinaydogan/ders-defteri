@@ -805,7 +805,7 @@ Item {
           id: urlField
           width: parent.width
           text: root.book.settings.moodleUrl
-          placeholderText: "https://moodle…/calendar/export_execute.php?…"
+          placeholderText: "https://…  takvim (iCal) bağlantın"
           onAccepted: root.saveMoodle(text)
         }
 

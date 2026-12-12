@@ -52,7 +52,9 @@ Gerekli paketleri kendisi kurar (Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, op
 
 ## 📝 Kullanım
 
-İlk açılışta defterdeki **Ayarlar → Bağlantıyı değiştir** ile kendi Moodle takvim bağlantını yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al). Derslerin Moodle'dan kendiliğinden gelir. İlk eşitleme Moodle'ın hızına göre 1 dakikayı bulabilir; bu sırada defterin üstünde **…** görünür. Moodle yanıt vermezse defter kendisi tekrar dener.
+İlk açılışta defterdeki **Ayarlar → Okulun** kısmından okulunu seç. Defter o okulun takvim sayfasını açar ve bağlantıyı nereden alacağını yazar; **Takvim URL'sini al** deyip çıkan bağlantıyı **Bağlantıyı değiştir** ile yapıştır (Moodle → Takvim → Takvimi dışa aktar → Takvim URL'sini al).
+
+**Hangi okullar?** Listede ODTÜ, Boğaziçi, Bilkent, Hacettepe, Koç, Sabancı, Ankara (hepsi Moodle), YTÜ ve İTÜ var. Okulun yoksa **Diğer**'i seç: Moodle, Canvas, Blackboard gibi takvim (iCal) bağlantısı veren her sistem çalışır. İTÜ'nün Ninova'sı takvim bağlantısı vermediği için orada derslerini **+ Ders ekle** ile kendin eklersin. Yeni okul eklemek için [tools/okullar.py](tools/okullar.py)'a bir satır yeterli. Derslerin Moodle'dan kendiliğinden gelir. İlk eşitleme Moodle'ın hızına göre 1 dakikayı bulabilir; bu sırada defterin üstünde **…** görünür. Moodle yanıt vermezse defter kendisi tekrar dener.
 
 Moodle'ın takvim bağlantısı ders listesini göndermez, bu yüzden yaklaşan ödevi olmayan dersler kendiliğinden gelmez. Onları ana sayfada **Derslerim**'in sağındaki ya da **Ayarlar**'daki **+ Ders ekle** ile kendin ekleyebilirsin (örnek: `MATH 101 - Calculus`). Bir dersi kaldırmak için yanındaki **×** işaretine dokun. Eklediğin dersler ve notların defteri yeniden kursan da silinmez.
 

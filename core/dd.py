@@ -311,6 +311,11 @@ def parse_ics(raw: str) -> list:
         # the dashboard timeline.
         act = bool(ACT.search(title))
         code = course_code(field(block, "CATEGORIES") or "")
+        if not code:
+            # Canvas and others put the course in brackets at the end of the title
+            bracket = re.match(r"^(.*?)\s*\[([^\]]+)\]\s*$", title)
+            if bracket:
+                title, code = bracket.group(1), course_code(bracket.group(2))
         uid = (field(block, "UID") or "").strip()
         if not uid:
             uid = hashlib.sha1(f"{title}{due}{code}".encode()).hexdigest()[:16]
@@ -488,7 +493,9 @@ def sync(state: dict) -> dict:
         state["settings"]["moodleUrl"] = url
     if not url:
         return sync_fail(state, ERR_NO_URL)
-    if "export_execute.php" not in url:
+    # Any iCal link works (Moodle, Canvas, Blackboard…), but a Moodle page
+    # (course, calendar view or export page) is not a calendar link.
+    if not re.match(r"^https?://", url) or (".php" in url and "export_execute.php" not in url):
         return sync_fail(state, ERR_BAD_LINK)
 
     try:

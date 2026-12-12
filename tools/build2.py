@@ -2,7 +2,7 @@
 import os, sys, shutil, zipfile, struct, io
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import tema
+import tema, okullar
 from rozet import rozet
 src = HERE
 IMGS = os.environ.get('IMGS', os.path.join(HERE, '..', 'rainmeter', 'DersDefteri', '@Resources', 'Images'))
@@ -19,7 +19,7 @@ for f in os.listdir(FONTS):
 GENERIC = os.environ.get('GENERIC', '1') == '1'
 url = '' if GENERIC else os.environ.get('MOODLE_URL', '')
 open(f'{base}/{R}/Variables.inc', 'w', encoding='utf-16').write(
-    f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\n; Moodle anahtarın (isteğe bağlı: teslim ettiğin ödevleri gizler, kimseyle paylaşma)\r\nMoodleKey=\r\nBob=1\r\n"
+    f"[Variables]\r\n; Moodle takvim bağlantın (kimseyle paylaşma)\r\nMoodleURL={url}\r\n; Moodle anahtarın (isteğe bağlı: teslim ettiğin ödevleri gizler, kimseyle paylaşma)\r\nMoodleKey=\r\n; okulun (Ayarlar > Okulun)\r\nUni=\r\nBob=1\r\n"
     # ç/ğ/ş gibi harfli Windows kullanıcı adlarında Lua dosya açamaz; kayıtlar burada durur, güncellemede korunur
     "StartView=\r\nDD_DersDefteri_dersler_txt=\r\nDD_DersDefteri_yapildi_txt=\r\nDD_DersDefteri_moodle_txt=\r\nDD_DersDefteri_tema_txt=\r\nDD_DersDefteri_dil_txt=\r\n")
 
@@ -79,6 +79,8 @@ if GENERIC:
     lua = _re.sub(r"local order = \{[^\n]*\}", "local order = {}", lua)
 assert '-- @PALETTES@' in lua
 lua = lua.replace('-- @PALETTES@', tema.lua_table(), 1)
+assert '-- @UNIS@' in lua
+lua = lua.replace('-- @UNIS@', okullar.lua_table(), 1)
 lua = lua.replace('\n', '\r\n')
 open(f'{base}/{R}/DersDefteri.lua', 'w', encoding='utf-16').write(lua)
 
@@ -126,7 +128,7 @@ TxtLeft=kaldı
 TxtLate=gecikti
 TxtLateN=gecikmiş
 TxtErr=Moodle'a ulaşılamadı. İnternetini kontrol et, sonra Yenile'ye bas.
-TxtBadLink=Bu bağlantı Moodle takvim bağlantısı değil. Ayarlar'dan export_execute.php içeren bağlantıyı yapıştır.
+TxtBadLink=Bu bir takvim bağlantısı değil. Ayarlar'da Takvimi aç'a dokun, sayfadaki takvim (iCal) bağlantısını yapıştır.
 TxtOldLink=Moodle takvim yerine giriş sayfası döndü: bağlantı eski ya da eksik. Moodle'dan yeni takvim bağlantısı al.
 TxtNoAnswer=Moodle cevap vermiyor. Biraz sonra Yenile'ye bas.
 TxtLoad=Moodle yükleniyor… (ilk seferde 1 dakika sürebilir)\nTxtSlow=Moodle yavaş yanıt veriyor, tekrar deniyorum…
@@ -135,7 +137,7 @@ TxtNone=Yaklaşan teslim yok
 TxtNoHw=Bu ders için yaklaşan ödev yok
 TxtNoNotes=Henüz not yok. Yukarıya yaz, Enter'a bas.
 TxtMore=not daha · hepsini aç
-TxtNoSave=Not kaydedilemedi\nTxtNoUrl=Moodle takvim bağlantını eklemek için Ayarlar'a dokun.
+TxtNoSave=Not kaydedilemedi\nTxtNoUrl=Okulunun takvim bağlantısını eklemek için Ayarlar'a dokun.
 TxtLast=Son eşitleme:
 TxtEvents=etkinlik
 TxtOn=Açık
@@ -182,11 +184,16 @@ Sw5A=0
 BobTxt=Açık
 KeyInfo=
 NoCourse=
+TxtUniPick=Seç ›
+UniName=
+UniHow=
 """
 for i in range(1, 4):
     head += f'K{i}A=0\nK{i}B=\nK{i}T=\nK{i}M=\nK{i}Col=185,85,127\nK{i}Line=246,220,231\nK{i}Fill=255,255,255\nK{i}Go=0\nK{i}Tk=\n'
 for i in range(1, 9):
     head += f'C{i}C=\nC{i}N=\nC{i}Ct=\nC{i}Dot=229,143,177\nC{i}A=0\nN{i}T=\nN{i}Box=\nN{i}Col=90,42,62\nN{i}Pat=(?!)\nN{i}X=\nS{i}=\nS{i}X=\n'
+for i in range(1, len(okullar.OKULLAR) + 1):
+    head += f'UN{i}=\n'
 for i in range(1, 5):
     head += f'P{i}T=\nP{i}L=\nP{i}Col=185,85,127\nP{i}Box=\nP{i}Pat=(?!)\nP{i}TCol=90,42,62\n'
 
@@ -220,13 +227,13 @@ sec('MeasureInput', Measure='Plugin', Plugin='InputText', X=66, Y=552, W=316, H=
 sec('MeasureEdit', Measure='Plugin', Plugin='InputText', X=66, Y=322, W=300, H=24, FontFace='#FontBody#', FontSize=10,
     FontColor='#Ink#', SolidColor='#Card#', FocusDismiss=1, DynamicVariables=1, DefaultValue='',
     Command1='[!SetVariable EditText "$UserInput$"][!CommandMeasure MeasureScript "EditNote()"]')
-sec('MeasureCourse', Measure='Plugin', Plugin='InputText', X=20, Y=298, W=360, H=26, FontFace='#FontBody#', FontSize=10,
+sec('MeasureCourse', Measure='Plugin', Plugin='InputText', X=20, Y=310, W=360, H=26, FontFace='#FontBody#', FontSize=10,
     FontColor='#Ink#', SolidColor='#Card#', FocusDismiss=1, DynamicVariables=1, DefaultValue='',
     Command1='[!SetVariable NewCourse "$UserInput$"][!CommandMeasure MeasureScript "AddCourse()"]')
-sec('MeasureUrl', Measure='Plugin', Plugin='InputText', X=20, Y=232, W=360, H=24, FontFace='#FontBody#', FontSize=9,
+sec('MeasureUrl', Measure='Plugin', Plugin='InputText', X=20, Y=280, W=360, H=24, FontFace='#FontBody#', FontSize=9,
     FontColor='#Ink#', SolidColor='#Card#', FocusDismiss=1, DynamicVariables=1, DefaultValue='',
     Command1='[!WriteKeyValue Variables MoodleURL "$UserInput$" "#@#Variables.inc"][!Refresh]')
-sec('MeasureKey', Measure='Plugin', Plugin='InputText', X=20, Y=232, W=360, H=24, FontFace='#FontBody#', FontSize=9,
+sec('MeasureKey', Measure='Plugin', Plugin='InputText', X=20, Y=280, W=360, H=24, FontFace='#FontBody#', FontSize=9,
     FontColor='#Ink#', SolidColor='#Card#', FocusDismiss=1, DynamicVariables=1, DefaultValue='',
     Command1='[!WriteKeyValue Variables MoodleKey "$UserInput$" "#@#Variables.inc"][!Refresh]')
 
@@ -363,47 +370,62 @@ sec('MeterNNext', Meter='String', MeterStyle='StyTxt', X=382, Y=590, FontSize=12
 # ---------- SETTINGS ----------
 sec('MeterSBack', Meter='String', MeterStyle='StyTxt', X=20, Y=72, FontSize=9, FontWeight='#W8#', FontColor='#Berry#', Text='‹ Deftere dön',
     SolidColor='0,0,0,1', LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]', Group='Settings')
-script('MeterSL1', 20, 98, 'Moodle bağlantısı', 'Settings', size=15)
-sec('MeterSInfo', Meter='String', MeterStyle='StyTxt', X=20, Y=126, W=360, H=34, ClipString=2, FontSize=8.5, FontColor='#Mute#',
-    Text="Şifreni değil, Moodle'ın verdiği kişisel takvim bağlantısını kullanır. Bu bağlantıyı kimseyle paylaşma.", Group='Settings')
-sec('MeterSSync', Meter='String', MeterStyle='StyTxt', X=20, Y=164, W=360, ClipString=1, FontSize=9, FontWeight='#W8#', Text='#SetSync#', Group='Settings')
-pill('BtnSyncNow', 'Settings', 20, 192, 120, 'Şimdi eşitle',
+script('MeterSL1', 20, 98, 'Okul takvimi', 'Settings', size=15)
+sec('MeterSUniL', Meter='String', MeterStyle='StyTxt', X=20, Y=134, FontSize=9.5, Text='Okulun', Group='Settings')
+pill('BtnUni', 'Settings', 96, 128, 150, '#UniName#', '[!CommandMeasure MeasureScript "Show(\'uni\')"]',
+     fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
+pill('BtnUniGo', 'Settings', 254, 128, 126, 'Takvimi aç ↗', '[!CommandMeasure MeasureScript "OpenUni()"]',
+     fill='#Pink2#,255', hover='#Berry#,255', color='#OnAcc#')
+# okulun adım adım tarifi (en çok 3 satır)
+sec('MeterSInfo', Meter='String', MeterStyle='StyTxt', X=20, Y=164, W=360, H=48, ClipString=1, FontSize=8.5, FontColor='#Mute#',
+    Text='#UniHow#', ToolTipText="Şifreni değil, okulunun verdiği kişisel takvim bağlantısını kullanır. Bu bağlantıyı kimseyle paylaşma.", Group='Settings')
+sec('MeterSSync', Meter='String', MeterStyle='StyTxt', X=20, Y=214, W=360, ClipString=1, FontSize=9, FontWeight='#W8#', Text='#SetSync#', Group='Settings')
+pill('BtnSyncNow', 'Settings', 20, 240, 120, 'Şimdi eşitle',
      '[!SetVariable SetSync "#TxtLoad#"][!CommandMeasure MeasureScript "SyncNow()"]',
      fill='#Pink2#,255', hover='#Berry#,255', color='#OnAcc#')
-pill('BtnKey', 'Settings', 304, 192, 76, 'Anahtar', '[!CommandMeasure MeasureKey "ExecuteBatch 1"]',
+pill('BtnKey', 'Settings', 304, 240, 76, 'Anahtar', '[!CommandMeasure MeasureKey "ExecuteBatch 1"]',
      fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
-pill('BtnUrl', 'Settings', 148, 192, 150, 'Bağlantıyı değiştir', '[!CommandMeasure MeasureUrl "ExecuteBatch 1"]',
+pill('BtnUrl', 'Settings', 148, 240, 150, 'Bağlantıyı değiştir', '[!CommandMeasure MeasureUrl "ExecuteBatch 1"]',
      fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
-sec('MeterSHint', Meter='String', MeterStyle='StyTxt', X=20, Y=262, W=360, H=32, ClipString=2, FontSize=8, FontColor='#Mute#',
+sec('MeterSHint', Meter='String', MeterStyle='StyTxt', X=20, Y=276, W=360, H=30, ClipString=2, FontSize=8, FontColor='#Mute#',
     Text='#KeyInfo#', ToolTipText="Defter Moodle'ı her 15 dakikada bir kendiliğinden yeniler. Yeni bağlantıyı Moodle → Takvim → Takvimi dışa aktar'dan alırsın.", Group='Settings')
-script('MeterSL2', 20, 300, 'Derslerim', 'Settings', size=15)
-pill('BtnAddCourse', 'Settings', 268, 298, 112, '+ Ders ekle', '[!CommandMeasure MeasureCourse "ExecuteBatch 1"]',
+script('MeterSL2', 20, 312, 'Derslerim', 'Settings', size=15)
+pill('BtnAddCourse', 'Settings', 268, 310, 112, '+ Ders ekle', '[!CommandMeasure MeasureCourse "ExecuteBatch 1"]',
      fill='#Pink2#,255', hover='#Berry#,255', color='#OnAcc#')
-sec('MeterSAddHint', Meter='String', MeterStyle='StyTxt', X=110, Y=308, FontSize=8, FontColor='#Mute#', Text='#TxtAddHint#', Group='Settings')
+sec('MeterSAddHint', Meter='String', MeterStyle='StyTxt', X=110, Y=320, FontSize=8, FontColor='#Mute#', Text='#TxtAddHint#', Group='Settings')
 for i in range(1, 9):
-    sec(f'MeterS{i}', Meter='String', MeterStyle='StyTxt', X=20, Y=334 + (i - 1) * 20, W=330, ClipString=1, FontSize=8.5, Text=f'#S{i}#', Group='Settings')
-    sec(f'MeterS{i}X', Meter='String', MeterStyle='StyTxt', X=380, Y=332 + (i - 1) * 20, StringAlign='Right', FontSize=10, FontColor='#Mute#',
+    sec(f'MeterS{i}', Meter='String', MeterStyle='StyTxt', X=20, Y=344 + (i - 1) * 18, W=330, ClipString=1, FontSize=8.5, Text=f'#S{i}#', Group='Settings')
+    sec(f'MeterS{i}X', Meter='String', MeterStyle='StyTxt', X=380, Y=342 + (i - 1) * 18, StringAlign='Right', FontSize=10, FontColor='#Mute#',
         Text=f'#S{i}X#', SolidColor='0,0,0,1', ToolTipText='Dersi kaldır', LeftMouseUpAction=f'[!CommandMeasure MeasureScript "RemoveCourse({i})"]', Group='Settings')
 script('MeterSL3', 20, 492, 'Görünüm', 'Settings', size=15)
-for nm, y, label, opts in [('Sty', 526, 'Tasarım', [('P', 'Pastel', "SetStyle('pastel')", 'StP'), ('S', 'Sade', "SetStyle('sade')", 'StS')]),
-                           ('Md', 566, 'Mod', [('A', 'Açık', "SetMode('acik')", 'MdA'), ('K', 'Koyu', "SetMode('koyu')", 'MdK')])]:
-    sec(f'MeterS{nm}L', Meter='String', MeterStyle='StyTxt', X=20, Y=y + 6, FontSize=9.5, Text=label, Group='Settings')
-    for j, (k, t, a, v) in enumerate(opts):
-        pill(f'Btn{nm}{k}', 'Settings', 150 + 84 * j, y, 76, t, f'[!CommandMeasure MeasureScript "{a}"]', fill=f'#{v}F#', hover=f'#{v}F#', color=f'#{v}T#')
-sec('MeterSBobL', Meter='String', MeterStyle='StyTxt', X=20, Y=612, FontSize=9.5, Text='Kenarda sallanma', Group='Settings')
-pill('BtnBob', 'Settings', 150, 606, 70, '#BobTxt#', '[!CommandMeasure MeasureScript "ToggleBob()"]',
+# Tasarım ve mod tek satırda: Pastel / Sade  ·  Açık / Koyu
+sec('MeterSStyL', Meter='String', MeterStyle='StyTxt', X=20, Y=530, FontSize=9.5, Text='Tasarım', Group='Settings')
+for x, k, t, a, v in [(96, 'StyP', 'Pastel', "SetStyle('pastel')", 'StP'), (164, 'StyS', 'Sade', "SetStyle('sade')", 'StS'),
+                      (246, 'MdA', 'Açık', "SetMode('acik')", 'MdA'), (314, 'MdK', 'Koyu', "SetMode('koyu')", 'MdK')]:
+    pill(f'Btn{k}', 'Settings', x, 524, 66, t, f'[!CommandMeasure MeasureScript "{a}"]', fill=f'#{v}F#', hover=f'#{v}F#', color=f'#{v}T#')
+sec('MeterSBobL', Meter='String', MeterStyle='StyTxt', X=20, Y=568, FontSize=9.5, Text='Kenarda sallanma', Group='Settings')
+pill('BtnBob', 'Settings', 150, 562, 70, '#BobTxt#', '[!CommandMeasure MeasureScript "ToggleBob()"]',
      fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
-sec('MeterSColL', Meter='String', MeterStyle='StyTxt', X=20, Y=652, FontSize=9.5, Text='Renk', Group='Settings')
+sec('MeterSColL', Meter='String', MeterStyle='StyTxt', X=20, Y=606, FontSize=9.5, Text='Renk', Group='Settings')
 for i in range(1, 6):
     cx = 150 + (i - 1) * 34
-    sec(f'MeterSw{i}', Meter='Shape', X=cx, Y=644, DynamicVariables=1, Group='Settings', Hidden=1, ToolTipText=f'#SwN{i}#',
+    sec(f'MeterSw{i}', Meter='Shape', X=cx, Y=598, DynamicVariables=1, Group='Settings', Hidden=1, ToolTipText=f'#SwN{i}#',
         Shape=f'Rectangle 1,1,26,26,(#SwR#+3) | Fill Color 0,0,0,0 | Stroke Color #Ink#,#Sw{i}A# | StrokeWidth 1.5',
         Shape2=f'Rectangle 4,4,20,20,#SwR# | Fill Color #SwF{i}# | Stroke Color #SwS{i}# | StrokeWidth 1',
         LeftMouseUpAction=f'[!CommandMeasure MeasureScript "SetTheme({i})"]')
-sec('MeterSLangL', Meter='String', MeterStyle='StyTxt', X=20, Y=692, FontSize=9.5, Text='Dil', Group='Settings')
-pill('BtnLangTr', 'Settings', 150, 686, 90, '#LgTr#', '[!CommandMeasure MeasureScript "SetLang(\'tr\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
-pill('BtnLangEn', 'Settings', 248, 686, 90, '#LgEn#', '[!CommandMeasure MeasureScript "SetLang(\'en\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
-sec('MeterSStatus', Meter='String', MeterStyle='StyTxt', X=20, Y=730, W=360, ClipString=1, FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Settings')
+sec('MeterSLangL', Meter='String', MeterStyle='StyTxt', X=20, Y=642, FontSize=9.5, Text='Dil', Group='Settings')
+pill('BtnLangTr', 'Settings', 150, 636, 90, '#LgTr#', '[!CommandMeasure MeasureScript "SetLang(\'tr\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
+pill('BtnLangEn', 'Settings', 248, 636, 90, '#LgEn#', '[!CommandMeasure MeasureScript "SetLang(\'en\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
+
+# ---------- OKUL SEÇİMİ ----------
+sec('MeterUBack', Meter='String', MeterStyle='StyTxt', X=20, Y=72, FontSize=9, FontWeight='#W8#', FontColor='#Berry#', Text='‹ Ayarlara dön',
+    SolidColor='0,0,0,1', LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'settings\')"]', Group='Uni')
+script('MeterUL1', 20, 98, 'Okulunu seç', 'Uni', size=15)
+for i in range(1, len(okullar.OKULLAR) + 1):
+    pill(f'BtnU{i}', 'Uni', 20, 96 + i * 34, 360, f'#UN{i}#', f'[!CommandMeasure MeasureScript "SetUni({i})"]',
+         fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
+sec('MeterUNote', Meter='String', MeterStyle='StyTxt', X=20, Y=(110 + (len(okullar.OKULLAR) + 1) * 34), W=360, H=34, ClipString=2, FontSize=8, FontColor='#Mute#',
+    Text='Okulun listede yoksa Diğer\'i seç: iCal veren her sistem olur.', Group='Uni')
 
 ini = '\n'.join(S)
 # every fixed caption becomes a language variable

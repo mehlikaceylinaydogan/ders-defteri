@@ -75,6 +75,18 @@ class CoreTest(unittest.TestCase):
         dd.sync(state)
         self.assertEqual(state["moodle"]["error"], dd.ERR_BAD_LINK)
 
+    def test_sync_accepts_a_calendar_link_from_another_system(self):
+        state = dd.load()
+        state["settings"]["moodleUrl"] = "https://canvas.example/feeds/calendars/user_abc.ics"
+        dd.sync(state)   # cannot fetch here, but the link itself is not refused
+        self.assertNotEqual(state["moodle"]["error"], dd.ERR_BAD_LINK)
+
+    def test_course_in_brackets_when_there_is_no_category(self):
+        raw = ("BEGIN:VCALENDAR\nBEGIN:VEVENT\nUID:event-assignment-1\nSUMMARY:Lab Report 2 [CHEM 101]\n"
+               "DTSTART:20261220T235900Z\nEND:VEVENT\nEND:VCALENDAR\n")
+        event = dd.parse_ics(raw)[0]
+        self.assertEqual((event["code"], event["title"]), ("CHEM 101", "Lab Report 2"))
+
     def test_pasted_ampersand_link_is_repaired_and_kept(self):
         state = dd.load()
         state["settings"]["moodleUrl"] = (

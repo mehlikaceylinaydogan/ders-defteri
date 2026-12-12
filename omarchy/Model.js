@@ -62,7 +62,7 @@ var STRINGS = {
     themeNames: { pembe: "Pembe", mavi: "Mavi", yesil: "Yeşil", sari: "Sarı", lila: "Lila" },
     error: {
       noUrl: "Moodle takvim bağlantını eklemek için Ayarlar'a dokun.",
-      badLink: "Bu bağlantı Moodle takvim bağlantısı değil. Ayarlar'dan export_execute.php içeren bağlantıyı yapıştır.",
+      badLink: "Bu bir takvim bağlantısı değil. Okulunun takviminden (Moodle: Takvim › Takvimi dışa aktar) iCal bağlantısını yapıştır.",
       oldLink: "Moodle takvim yerine giriş sayfası döndü: bağlantı eski ya da eksik. Moodle'dan yeni takvim bağlantısı al.",
       noAnswer: "Moodle cevap vermiyor. Biraz sonra Yenile'ye bas.",
       error: "Moodle'a ulaşılamadı. İnternetini kontrol et, sonra Yenile'ye bas.",
@@ -102,7 +102,7 @@ var STRINGS = {
     themeNames: { pembe: "Pink", mavi: "Blue", yesil: "Green", sari: "Yellow", lila: "Lilac" },
     error: {
       noUrl: "Tap Settings to add your Moodle calendar link.",
-      badLink: "This isn't a Moodle calendar link. In Settings, paste the link that contains export_execute.php.",
+      badLink: "This isn't a calendar link. Paste the iCal link from your school's calendar (Moodle: Calendar › Export calendar).",
       oldLink: "Moodle sent a login page instead of the calendar: the link is old or incomplete. Get a new calendar link from Moodle.",
       noAnswer: "Moodle isn't answering. Tap Refresh in a little while.",
       error: "Couldn't reach Moodle. Check your internet, then tap Refresh.",

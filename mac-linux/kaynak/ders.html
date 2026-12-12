@@ -225,13 +225,14 @@ const pad=n=>String(n).padStart(2,'0');
 const lc=s=>String(s||'').toLocaleLowerCase('tr').trim();
 const toInput=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const parseDue=s=>{if(!s)return null;const[d,t]=s.split('T');const[y,m,dd]=d.split('-').map(Number);const[h,mi]=(t||'23:59').split(':').map(Number);return new Date(y,m-1,dd,h,mi)};
-const fmtDate=d=>d.toLocaleDateString('tr-TR',{weekday:'short',day:'numeric',month:'short'})+', '+pad(d.getHours())+':'+pad(d.getMinutes());
+const fmtDate=d=>d.toLocaleDateString(typeof G!=='undefined'&&G.lang==='en'?'en-GB':'tr-TR',{weekday:'short',day:'numeric',month:'short'})+', '+pad(d.getHours())+':'+pad(d.getMinutes());
 function left(ms){
   const late=ms<0,a=Math.abs(ms);let big,small;
-  if(a<HOUR){big=Math.max(1,Math.round(a/MIN));small='dk'}
-  else if(a<DAY){big=Math.floor(a/HOUR);small='sa '+Math.floor(a%HOUR/MIN)+' dk'}
-  else{big=Math.floor(a/DAY);small='gün '+Math.floor(a%DAY/HOUR)+' sa'}
-  return{big,small,late,text:late?`${big} ${small} gecikti`:`${big} ${small} kaldı`};
+  const en=typeof G!=='undefined'&&G.lang==='en',U=en?{m:'min',h:'h',d:'d',late:'overdue',left:'left'}:{m:'dk',h:'sa',d:'gün',late:'gecikti',left:'kaldı'};
+  if(a<HOUR){big=Math.max(1,Math.round(a/MIN));small=U.m}
+  else if(a<DAY){big=Math.floor(a/HOUR);small=U.h+' '+Math.floor(a%HOUR/MIN)+' '+U.m}
+  else{big=Math.floor(a/DAY);small=U.d+' '+Math.floor(a%DAY/HOUR)+' '+U.h}
+  return{big,small,late,text:late?`${big} ${small} ${U.late}`:`${big} ${small} ${U.left}`};
 }
 const level=ms=>ms<DAY?'hot':ms<3*DAY?'warn':'';
 function seed(){
@@ -254,8 +255,64 @@ try{S=JSON.parse(localStorage.getItem('dd-state'))}catch(e){}
 let G={};try{G=JSON.parse(localStorage.getItem('dd-gorunum'))||{}}catch(e){}
 if(G.style!=='sade')G.style='pastel';if(G.mode!=='koyu'&&G.mode!=='acik')G.mode=matchMedia('(prefers-color-scheme: dark)').matches?'koyu':'acik';
 function applyLook(){const r=document.documentElement;r.dataset.style=G.style;r.dataset.theme=G.mode==='koyu'?'dark':'light'}
-applyLook();
+applyLook();document.documentElement.lang=G.lang==='en'?'en':'tr';
 function saveLook(){try{localStorage.setItem('dd-gorunum',JSON.stringify(G))}catch(e){}applyLook();render()}
+/* ---------- dil (Türkçe / English) ----------
+   Arayüz Türkçe yazılır; English seçiliyse ekrandaki sabit yazılar aşağıdaki sözlükle çevrilir.
+   Kullanıcının yazdığı ders, not ve Moodle başlıklarına dokunulmaz (yalnızca birebir aynı yazılar ve kalıplar çevrilir). */
+const EN_LANG=()=>G.lang==='en';
+const EN={
+ 'Sağdaki pembe deftere tıkla.':'Click the pink notebook on the right.','Masaüstüne kur':'Install on desktop','Defterim':'Notebook','Fikir ver':'Ideas','Ayarlar':'Settings','Küçült':'Hide','Geri al':'Undo','Vazgeç':'Cancel','Kaydet':'Save','Defteri aç':'Open notebook','Ders defteri':'Course notebook',
+ 'Moodle ödevlerin buraya gelsin mi?':'Bring your Moodle homework here?','Moodle’ı bağla':'Connect Moodle','Kenarda yüzsün mü?':'Float it at the edge?','Widget yap':'Make widget','Teslim yaklaşınca haber vereyim mi?':'Want a reminder when something is due?','Bildirimleri aç':'Turn on notifications','Bildirimler açık':'Notifications on',
+ 'Yaklaşan':'Upcoming','Yaklaşan teslim yok.':'Nothing due soon.','Derslerim':'My courses','+ Ders ekle':'+ Add course','Sor':'Ask','Claude’a sor…':'Ask Claude…','Moodle eşitleniyor…':'Syncing Moodle…',
+ '← Deftere dön':'← Back','Okul takvimi':'School calendar','Şifreni değil, okulunun verdiği kişisel takvim bağlantısını kullanır. Bağlantı yalnızca senin hesabında saklanır; kimseyle paylaşma.':'Uses the personal calendar link your school gives you, not your password. The link is kept only in your account; don’t share it with anyone.',
+ 'Okulunu seç…':'Choose your school…','Okulun':'School','Takvimi aç ↗':'Open calendar ↗','Diğer · iCal':'Other · iCal',
+ 'Moodle’da':'In Moodle open the','Takvim':'Calendar','sayfasını aç, en alttaki':'page and tap','Takvimi dışa aktar':'Export calendar','düğmesine bas.':'at the bottom.',
+ 'Takvimi aç':'Open calendar','ile okulunun takvim sayfasını aç.':'opens your school’s calendar page.',
+ 'Etkinlikler:':'Events:','“Derslerle ilgili etkinlikler”,':'“Events related to courses”,','Zaman aralığı:':'Time period:','“Son 60 gün ve sonraki 60 gün” seç.':'“Recent and next 60 days”.','Takvim URL’sini al':'Get calendar URL','de, çıkan bağlantıyı kopyala ve aşağı yapıştır.':', then copy the link and paste it below.',
+ 'https://…  takvim (iCal) bağlantın':'https://…  your calendar (iCal) link',
+ 'Teslim ettiklerin kendiliğinden kalksın':'Hide what you hand in automatically','Takvim bağlantısı ödevi teslim edip etmediğini söylemez. İstersen Moodle’da adına tıkla ›':'The calendar link doesn’t say whether you handed something in. If you like, in Moodle click your name ›','Tercihler':'Preferences','Güvenlik anahtarları':'Security keys','sayfasındaki':'and paste the','anahtarını buraya yapıştır: teslim ettiğin ödevler dashboard’daki gibi defterden de kalkar. Bu anahtar da şifre gibidir, kimseyle paylaşma.':'key here: homework you hand in disappears from the notebook just like from the dashboard. Treat this key like a password and don’t share it.',
+ 'Moodle anahtarı (isteğe bağlı)':'Moodle key (optional)','Anahtar çalışıyor: teslim ettiklerin kendiliğinden kalkıyor.':'Key works: what you hand in disappears by itself.','Anahtar kaydedildi, bir sonraki eşitlemede denenecek.':'Key saved, it will be tried at the next sync.','Moodle bu anahtarı kabul etmedi. Güvenlik anahtarları sayfasından yeniden kopyala.':"Moodle didn't accept this key. Copy it again from the Security keys page.",
+ 'Kaydet ve şimdi eşitle':'Save and sync now','Bağlantıyı kaldır':'Remove link','Eşitleniyor…':'Syncing…','Henüz eşitlenmedi.':'Not synced yet.',
+ 'Defter Moodle’ı':'The notebook refreshes Moodle','Masaüstü uygulamasında defter Moodle’ı':'In the desktop app the notebook refreshes Moodle','her 15 dakikada bir':'every 15 minutes','ve her açtığında kendiliğinden yeniler; Moodle’da eklenen, değişen ya da kaldırılan ödevler buraya da yansır.':'and whenever you open it; homework added, changed or removed in Moodle shows up here too.',
+ 've her açtığında kendiliğinden yeniler; Moodle’da eklenen, değişen ya da kaldırılan ödevler buraya da yansır. İlk eşitlemede uygulama “tam erişim” izni ister: bu, bağlantıyı Windows’un kendi curl aracıyla indirmek için gerekli.':'and whenever you open it; homework added, changed or removed in Moodle shows up here too. The first sync asks for “full access”: it is needed to download the link with Windows’ own curl tool.',
+ 'İstersen Moodle’daki':'You can also pick the .ics file from Moodle’s','Tarayıcıdaysan Moodle’daki':'In a browser you can pick the .ics file from Moodle’s','Dışa aktar':'Export','düğmesiyle inen .ics dosyasını da seçebilirsin:':'button:','düğmesiyle inen .ics dosyasını seçebilirsin:':'button:',
+ 'Moodle dersleri':'Moodle courses','Her Moodle dersi defterde bir derse bağlı. Adını ders sekmesindeki “Düzenle” ile değiştirebilirsin.':'Each Moodle course is linked to a course in the notebook. Rename it with “Edit” on the course tab.','(bağlı değil)':'(not linked)',
+ 'Görünüm':'Look','Tasarım':'Style','Pastel':'Pastel','Sade':'Minimal','Mod':'Mode','Açık':'Light','Koyu':'Dark','Dil':'Language',
+ 'Yüzen widget yap':'Make floating widget','Normal pencereye dön':'Back to normal window','Yüzen widget masaüstü uygulamasında çalışır.':'The floating widget works in the desktop app.','Bildirim izinleri':'Notification permissions',
+ 'Defteri kapat':'Close notebook','Uygulamalar menüsünden “Ders Defteri” ile yeniden açarsın.':'Reopen it from the applications menu as “Ders Defteri”.','Defteri kapatıp yeniden aç':'Close and reopen the notebook','Masaüstü uygulamasını aç':'Open the desktop app',
+ 'Yeni ders':'New course','Ders adı':'Course name','Moodle’daki kısa adı (isteğe bağlı)':'Short name in Moodle (optional)','Moodle ödevleri bu ada göre bu derse gelir.':'Moodle homework comes to this course by this name.','Sekme rengi':'Tab colour','Ekle':'Add','Renk':'Colour',
+ 'Dersi düzenle':'Edit course','Moodle’daki kısa adı':'Short name in Moodle','Boş bırakırsan ders adıyla eşleşir.':'Left empty, it matches the course name.','Dersi sil':'Delete course','Ders silindi':'Course deleted','Düzenle':'Edit','Sil':'Delete','Adlandır':'Rename',
+ '+ Bölüm ekle':'+ Add section','Yeni bölüm':'New section','Bölüm (konu) adı':'Section (topic) name','Bölümü adlandır':'Rename section','Bölüm adı':'Section name','Bölüm silindi':'Section deleted','Genel':'General',
+ 'Görev':'Task','Not':'Note','Görev ekle…':'Add a task…','Not ekle…':'Add a note…','Son tarih (boş bırakabilirsin)':'Due date (optional)','Görevi düzenle':'Edit task','Notu düzenle':'Edit note','Tamamlandı':'Done',
+ 'Moodle ödevleri':'Moodle homework','Moodle’da aç':'Open in Moodle','teslim edildi ✓':'handed in ✓','yapıldı ✓':'done ✓',
+ 'Örnekler silindi':'Examples removed','Moodle bağlantısı kaldırıldı':'Moodle link removed','Bağlantı https:// ile başlamalı.':'The link must start with https://',
+ 'Bu bir takvim (iCal) bağlantısı gibi görünmüyor; bağlantıyı kontrol et.':"This doesn't look like a calendar (iCal) link; check the link.",'Bağlantıyla otomatik eşitleme masaüstü uygulamasında çalışır. Tarayıcıda .ics dosyasını seçebilirsin.':'Automatic sync with a link works in the desktop app. In a browser you can pick the .ics file.','Moodle’a ulaşılamadı, internetini ya da bağlantıyı kontrol et.':"Couldn't reach Moodle; check your internet or the link.",
+ 'Düşünüyor…':'Thinking…','Fikirler, defter Claude içinde ya da masaüstü uygulamasında açıkken çalışır.':'Ideas work while the notebook is open in Claude or in the desktop app.','Şu an fikir alınamadı, biraz sonra tekrar dene.':"Couldn't get ideas right now, try again in a bit.",'Biraz fazla soruldu, bir dakika sonra tekrar dene.':'Too many questions, try again in a minute.','Claude’a erişim izni verilmedi.':'Access to Claude was not allowed.',
+ 'Ninova takvim bağlantısı vermiyor':'Ninova has no calendar link','Derslerini Derslerim’deki + Ders ekle ile ekle':'Add your courses with + Add course in My courses','Ödevlerini dersin not sayfasına yaz':"Write homework on the course's notes page",
+ 'Takvim URL\'sini al de, bağlantıyı kopyala':'Tap Get calendar URL and copy the link','Aşağıdaki kutuya yapıştır':'Paste it in the box below','Takvim bağlantısını kopyala':'Copy the calendar link','Bağlantı yoksa derslerini + Ders ekle ile ekle':'No link? Add your courses with + Add course','Bağlantıyı kopyala, aşağıdaki kutuya yapıştır':'Copy it and paste it in the box below'
+};
+const EN_RX=[
+ [/^(.+) › Takvim › Takvimi dışa aktar$/,'$1 › Calendar › Export calendar'],[/^(.+) › Takvim › iCal \/ Dışa aktar$/,'$1 › Calendar › iCal / Export link'],[/^Okulunun ders sitesi › Takvim › Dışa aktar \(iCal\)$/,"Your school's course site › Calendar › Export (iCal)"],
+ [/^Okulunu seç…$/,'Choose your school…'],[/^(\d+) gecikmiş$/,'$1 overdue'],[/^Moodle (az önce|[\d:.]+) güncellendi$/,(m,a)=>'Moodle updated '+(a==='az önce'?'just now':a)],
+ [/^Son eşitleme: (.+) · (\d+) etkinlik$/,'Last sync: $1 · $2 events'],[/^Moodle güncellendi: (\d+) etkinlik(?:, (\d+) yeni ders)?$/,(m,a,b)=>`Moodle updated: ${a} events`+(b?`, ${b} new courses`:'')],
+ [/^“(.+)” dersi ve tüm notları silinsin mi\?$/,'Delete “$1” and all its notes?'],[/^“(.+)” bölümü ve notları silinsin mi\?$/,'Delete section “$1” and its notes?'],
+ [/^Süre doldu: “(.+)” \((.+)\)$/,'Time’s up: “$1” ($2)'],[/^“(.+)” için (.+) \((.+)\)$/,'$2 for “$1” ($3)'],[/^Eşitlenemedi: (.*)$/,"Couldn't sync: $1"],[/^Moodle: (.+)$/,(m,a)=>'Moodle: '+(EN[a]||a)]
+];
+function toEn(t){
+  const k=t.trim();if(!k)return t;
+  let r=EN[k];
+  if(r===undefined)for(const[re,to]of EN_RX){if(re.test(k)){r=k.replace(re,to);break}}
+  return r===undefined?t:t.replace(k,r);
+}
+function translateUi(root){
+  if(!EN_LANG()||!root)return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){const p=n.parentElement;if(!p||p.closest('script,style,textarea,.tx,.nm,.cd,.meta'))continue;const v=toEn(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
+  root.querySelectorAll?.('[placeholder],[aria-label],[title]').forEach(e=>{for(const a of['placeholder','aria-label','title']){const v=e.getAttribute(a);if(v){const t=toEn(v);if(t!==v)e.setAttribute(a,t)}}});
+}
+new MutationObserver(()=>translateUi(document.body)).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+document.addEventListener('DOMContentLoaded',()=>translateUi(document.body));
 if(!S||!Array.isArray(S.courses))S={upd:0,courses:[],md:null};
 const nk=s=>String(s||'').toLowerCase().replace(/ı/g,'i').replace(/i̇/g,'i').replace(/^\d{4}\/\d{4}-\d+\s*/,'').replace(/\s+/g,'');
 let tidied=false;
@@ -308,7 +365,7 @@ function render(){
   pb.innerHTML=view==='settings'?settingsHTML():mainHTML(now,dl);
   pb.scrollTop=st;
 }
-function syncLine(){const md=MD();if(!md.url)return'';return syncing?'Moodle eşitleniyor…':md.err?`Moodle: ${md.err}`:md.last?`Moodle ${left(Date.now()-md.last).big>0&&Date.now()-md.last<MIN?'az önce':new Date(md.last).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} güncellendi`:''}
+function syncLine(){const md=MD();if(!md.url)return'';return syncing?'Moodle eşitleniyor…':md.err?`Moodle: ${md.err}`:md.last?`Moodle ${left(Date.now()-md.last).big>0&&Date.now()-md.last<MIN?'az önce':new Date(md.last).toLocaleTimeString(G.lang==='en'?'en-GB':'tr-TR',{hour:'2-digit',minute:'2-digit'})} güncellendi`:''}
 function mainHTML(now,dl){
   if(!S.courses.find(c=>c.id===sel)){sel=null;if(view==='course')view='main'}
   try{localStorage.setItem('dd-c',sel||'')}catch(e){}
@@ -373,6 +430,7 @@ function settingsHTML(){
   <hr><h3>Görünüm</h3>
   <div class="gor"><span>Tasarım</span><div class="seg"><button data-gs="pastel" class="${G.style!=='sade'?'on':''}">Pastel</button><button data-gs="sade" class="${G.style==='sade'?'on':''}">Sade</button></div></div>
   <div class="gor"><span>Mod</span><div class="seg"><button data-gm="acik" class="${G.mode!=='koyu'?'on':''}">Açık</button><button data-gm="koyu" class="${G.mode==='koyu'?'on':''}">Koyu</button></div></div>
+  <div class="gor"><span>Dil</span><div class="seg"><button data-gl="tr" class="${G.lang!=='en'?'on':''}">Türkçe</button><button data-gl="en" class="${G.lang==='en'?'on':''}">English</button></div></div>
   <div class="row">${widget?'<button class="sm" id="toWindow">Normal pencereye dön</button>':desk?.window?'<button class="sm" id="goWidget">Yüzen widget yap</button>':'<span class="st">Yüzen widget masaüstü uygulamasında çalışır.</span>'}${desk?.notification?'<button class="sm" id="notifOn">Bildirim izinleri</button>':''}</div>
   </div>`;
 }
@@ -412,6 +470,7 @@ document.addEventListener('click',async e=>{
   const d=el.dataset;
   if(el.id==='mini'){if(desk?.window&&!widget&&localStorage.getItem('dd-mode')!=='window'){if(await goWidget())return}setOpen(true);return}
   if(d.gs){G.style=d.gs;saveLook();return}
+  if(d.gl){G.lang=d.gl==='en'?'en':'tr';document.documentElement.lang=G.lang;if(G.lang!=='en'){saveLook();location.reload();return}saveLook();return}
   if(d.gm){G.mode=d.gm;saveLook();return}
   if(d.c){sel=d.c;view='course';render();$('pb').scrollTop=0;return}
   if(d.go!==undefined){if(d.go){sel=d.go;view='course'}render();$('pb').scrollTop=0;return}
@@ -526,7 +585,7 @@ async function idea(ask){
   if(!sample){ideaText='Fikirler, defter Claude içinde ya da masaüstü uygulamasında açıkken çalışır.';render();return}
   busy?.abort();busy=new AbortController();
   ideaText='Düşünüyor…';render();$('pb').scrollTop=0;
-  const prompt=`Sen bir öğrencinin tatlı ve pratik çalışma koçusun. Türkçe, samimi ve kısa yaz. Başlık ya da tablo kullanma; kısa paragraflar ve "-" ile başlayan maddeler. En fazla 170 kelime.\nBugün: ${new Date().toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'})}\n\nDefter:\n${context()}\n\nİstek: ${ask}`;
+  const prompt=`Sen bir öğrencinin tatlı ve pratik çalışma koçusun. ${G.lang==='en'?'İngilizce (English)':'Türkçe'}, samimi ve kısa yaz. Başlık ya da tablo kullanma; kısa paragraflar ve "-" ile başlayan maddeler. En fazla 170 kelime.\nBugün: ${new Date().toLocaleString('tr-TR',{dateStyle:'full',timeStyle:'short'})}\n\nDefter:\n${context()}\n\nİstek: ${ask}`;
   try{const r=await sample(prompt,{signal:busy.signal,onText:({text})=>{ideaText=text;const el=$('idea');if(el)el.textContent=text}});ideaText=r.text}
   catch(err){if(err?.name==='AbortError')return;ideaText=err?.code==='rate_limited'?'Biraz fazla soruldu, bir dakika sonra tekrar dene.':err?.code==='not_granted'?'Claude’a erişim izni verilmedi.':'Şu an fikir alınamadı, biraz sonra tekrar dene.'}
   render();

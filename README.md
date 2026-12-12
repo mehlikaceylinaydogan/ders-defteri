@@ -3,7 +3,7 @@
 # 🎀 Ders Defteri
 
 **Moodle ödevlerini, teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan minik pembe defter**
-*Windows, Mac ve Linux için · 🌍 Uygulamada dil seçeneği var: Türkçe ya da İngilizce (Ayarlar › Dil, şimdilik Windows'ta)*<br>
+*Windows, Mac ve Linux için · 🌍 Uygulamada dil seçeneği var: Türkçe ya da İngilizce (Ayarlar › Dil; Windows, Mac ve Linux'ta)*<br>
 *📚 [Masaüstü Defterleri](#-masaüstü-defterleri-ailesi) ailesinden*
 
 </div>
@@ -49,7 +49,7 @@ Menü çubuğunda 🎀 simgesi çıkar: oradan açıp küçültebilir, "Bilgisay
 
 Gerekli paketleri kendisi kurar (Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, openSUSE). Kaldırmak için: `bash mac-linux/linux/kaldir.sh`
 
-> Mac ve Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var. Renk ve dil seçimi şimdilik yalnızca Windows'ta. Ayrıntılar: [mac-linux/README.md](mac-linux/README.md)
+> Mac ve Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var. Dil seçimi (Türkçe / English) her üç sistemde var; renk seçimi şimdilik yalnızca Windows'ta. Ayrıntılar: [mac-linux/README.md](mac-linux/README.md)
 
 ## 📝 Kullanım
 
@@ -81,7 +81,7 @@ Bu uygulama **Masaüstü Defterleri** ailesinden. Dördü aynı Pastel ve Sade t
 | 🎀 | **Ders Defteri** (bu sayfa) | Moodle ödevleri, teslim tarihleri ve ders notları |
 | 📅 | [Takvim Defteri](https://github.com/mehlikaceylinaydogan/takvim-defteri) | Google ya da Apple Takvim'e tek tıkla etkinlik ekleme |
 | ✅ | [Alışkanlık Defteri](https://github.com/mehlikaceylinaydogan/aliskanlik-defteri) | Alışkanlık takibi, seri ve 21 gün hedefi |
-| 📝 | [Not Defteri](https://github.com/mehlikaceylinaydogan/yapiskan-not) | Masaüstünde duran pastel renkli yapışkan not kâğıdı |
+| 📝 | [Not Kâğıdı](https://github.com/mehlikaceylinaydogan/yapiskan-not) | Masaüstünde duran pastel renkli yapışkan not kâğıdı |
 
 ## 📁 İçindekiler
 

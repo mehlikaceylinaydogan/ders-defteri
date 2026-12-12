@@ -9,6 +9,7 @@ Windows'taki Ders Defteri'nin Mac ve Linux sürümü. Ek bir widget programı (R
 - Her ders için not sayfası, ödevleri yaptım diye işaretleme.
 - Simgeyi ya da açık panelin başlığını tutup sürükleyerek taşırsın; yeri hatırlanır.
 - İki tasarım: **Pastel** (süslü, el yazısı başlıklı) ya da **Sade** (antrasit zemin, tek canlı vurgu rengi). İkisinde de **Açık / Koyu** mod. Ayarlardan seçilir; notların ve ayarların aynen kalır.
+- **Dil:** Ayarlar › Dil kısmından Türkçe ya da English seçilir.
 
 ## 🍎 Mac'e kurulum (2 dakika)
 

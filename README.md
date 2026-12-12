@@ -3,7 +3,7 @@
 # 🎀 Ders Defteri
 
 **Moodle ödevlerini, teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan minik pembe defter**
-*An aesthetic desktop widget for Windows, Mac and Linux: Moodle deadlines and course notes*
+*Windows, Mac ve Linux için · 🌍 Uygulamada dil seçeneği var: Türkçe ya da İngilizce (Ayarlar › Dil, şimdilik Windows'ta)*
 
 </div>
 
@@ -28,7 +28,7 @@
 1. Önce ücretsiz [Rainmeter](https://www.rainmeter.net/)'ı kur. Kurulumda **Launch Rainmeter on startup** kutusu işaretli kalsın, böylece defter bilgisayar her açıldığında kendiliğinden gelir.
 2. Yukarıdaki dosyayı indir, çift tıkla ve **Install**'a bas. Defter sağ üstte belirir.
 
-**Yenilikler (v2.1):** ✓ ödevleri "yaptım" diye işaretleme · 🎨 renk seçimi · 🌍 Türkçe / English · ➕ Ayarlar'dan ders ekleme ve kaldırma
+**Yenilikler (v2.1):** ✓ ödevleri "yaptım" diye işaretleme · 🎨 renk seçimi · 🌍 Türkçe / İngilizce · ➕ Ayarlar'dan ders ekleme ve kaldırma
 
 ## 🍎 Mac'e kurulum
 
@@ -67,7 +67,7 @@ Moodle'ın takvim bağlantısı ders listesini göndermez, bu yüzden yaklaşan 
 
 Bundan sonra Moodle'da teslim ettiğin ödev, dashboard'dan kalktığı gibi defterden de kalkar (en geç 15 dakika içinde, ya da **Şimdi eşitle** ile hemen). Bu anahtar da şifre gibidir: kimseyle paylaşma. O sayfada mobil servis anahtarı yoksa okulun bu özelliği kapatmıştır; o zaman ✓ ile elle işaretlemeye devam edebilirsin.
 
-**Dil / Language:** Ayarlar → Dil kısmından Türkçe ya da English seçebilirsin (Settings → Language: Türkçe or English).
+**Dil:** Ayarlar → Dil kısmından Türkçe ya da İngilizce seçebilirsin.
 
 **Renk:** Ayarlar → Renk kısmından pembe, mavi, yeşil, sarı ya da lila seçebilirsin. Seçtiğin renk yeniden kurulumda da kalır.
 

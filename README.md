@@ -3,7 +3,8 @@
 # 🎀 Ders Defteri
 
 **Moodle ödevlerini, teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan minik pembe defter**
-*Windows, Mac ve Linux için · 🌍 Uygulamada dil seçeneği var: Türkçe ya da İngilizce (Ayarlar › Dil, şimdilik Windows'ta)*
+*Windows, Mac ve Linux için · 🌍 Uygulamada dil seçeneği var: Türkçe ya da İngilizce (Ayarlar › Dil, şimdilik Windows'ta)*<br>
+*📚 [Masaüstü Defterleri](#-masaüstü-defterleri-ailesi) ailesinden*
 
 </div>
 
@@ -70,6 +71,17 @@ Bundan sonra Moodle'da teslim ettiğin ödev, dashboard'dan kalktığı gibi def
 **Dil:** Ayarlar → Dil kısmından Türkçe ya da İngilizce seçebilirsin.
 
 **Renk:** Ayarlar → Renk kısmından pembe, mavi, yeşil, sarı ya da lila seçebilirsin. Seçtiğin renk yeniden kurulumda da kalır.
+
+## 📚 Masaüstü Defterleri ailesi
+
+Bu uygulama **Masaüstü Defterleri** ailesinden. Dördü aynı Pastel ve Sade tasarımı paylaşır, Windows, Mac ve Linux'ta çalışır ve masaüstünde yan yana bir set gibi durur.
+
+| | Uygulama | Ne işe yarar? |
+|:-:|---|---|
+| 🎀 | **Ders Defteri** (bu sayfa) | Moodle ödevleri, teslim tarihleri ve ders notları |
+| 📅 | [Takvim Defteri](https://github.com/mehlikaceylinaydogan/takvim-defteri) | Google ya da Apple Takvim'e tek tıkla etkinlik ekleme |
+| ✅ | [Alışkanlık Defteri](https://github.com/mehlikaceylinaydogan/aliskanlik-defteri) | Alışkanlık takibi, seri ve 21 gün hedefi |
+| 📝 | [Not Defteri](https://github.com/mehlikaceylinaydogan/yapiskan-not) | Masaüstünde duran pastel renkli yapışkan not kâğıdı |
 
 ## 📁 İçindekiler
 

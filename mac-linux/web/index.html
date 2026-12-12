@@ -291,7 +291,7 @@ details.sec>summary .n{margin-left:auto;font-size:12px;color:var(--mute);font-we
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg)}
 .seg button{border:0;background:transparent;padding:4px 9px;font-size:13px;font-weight:700}
 .seg button.on{background:var(--pink2);color:#fff}
-input[type=text],input[type=url],input[type=datetime-local],textarea{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 10px;font-size:16px;min-height:40px;width:100%}
+input[type=text],input[type=url],input[type=datetime-local],textarea,.set select{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:7px 10px;font-size:16px;min-height:40px;width:100%}
 .btn{border:0;background:var(--pink2);color:#fff;border-radius:10px;padding:8px 14px;font-weight:800;min-height:40px}
 .btn.red{background:var(--red)}
 .secact{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
@@ -306,6 +306,7 @@ input[type=text],input[type=url],input[type=datetime-local],textarea{border:1px 
 .set ol{padding-left:20px;margin:6px 0 10px;font-size:14px}
 .set .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 .set .st{font-size:13px;color:var(--mute)}
+.set .uni{display:flex;gap:6px;align-items:center;margin:6px 0}.set .uni select{flex:1;width:auto}.set .uni a{text-decoration:none;display:inline-flex;align-items:center;white-space:nowrap}
 .set hr{border:0;border-top:2px dashed var(--line);margin:16px 0}
 .toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:12px;display:none;gap:10px;align-items:center;z-index:9;max-width:calc(100% - 24px);font-size:14px}
 .toast.show{display:flex}
@@ -441,6 +442,8 @@ function tidy(x){
   return x;
 }
 tidy(S);
+/* Okul listesi: tools/okullar.py üretir (python3 tools/okullar.py), elle değiştirme */
+const UNIS=/*@okullar*/[{"id":"odtu","ad":"ODTÜ","sistem":"ODTÜClass (Moodle)","url":"https://odtuclass.metu.edu.tr/calendar/export.php","adimlar":["odtuclass.metu.edu.tr › Takvim › Takvimi dışa aktar","Takvim URL'sini al de, bağlantıyı kopyala","Burada Bağlantıyı değiştir'e yapıştır"]},{"id":"bogazici","ad":"Boğaziçi","sistem":"Moodle","url":"https://moodle.bogazici.edu.tr/calendar/export.php","adimlar":["moodle.bogazici.edu.tr › Takvim › Takvimi dışa aktar","Takvim URL'sini al de, bağlantıyı kopyala","Burada Bağlantıyı değiştir'e yapıştır"]},{"id":"bilkent","ad":"Bilkent","sistem":"Moodle","url":"https://moodle.bilkent.edu.tr/calendar/export.php","adimlar":["moodle.bilkent.edu.tr › Takvim › Takvimi dışa aktar","Takvim URL'sini al de, bağlantıyı kopyala","Burada Bağlantıyı değiştir'e yapıştır"]},{"id":"hacettepe","ad":"Hacettepe","sistem":"HADİ (Moodle)","url":"https://hadi.hacettepe.edu.tr/calendar/export.php","adimlar":["hadi.hacettepe.edu.tr › Takvim › Takvimi dışa aktar","Takvim URL'sini al de, bağlantıyı kopyala","Burada Bağlantıyı değiştir'e yapıştır"]},{"id":"koc","ad":"Koç","sistem":"Learn Hub (Moodle)","url":"https://learn.hub.ku.edu.tr/calendar/export.php","adimlar":["learn.hub.ku.edu.tr › Takvim › Takvimi dışa aktar","Takvim URL'sini al de, bağlantıyı kopyala","Burada Bağlantıyı değiştir'e yapıştır"]},{"id":"sabanci","ad":"Sabancı","sistem":"SUCourse+ (Moodle)","url":"https://sucourse.sabanciuniv.edu/plus/calendar/export.php","adimlar":["SUCourse+ › Takvim › Takvimi dışa aktar","Takvim URL'sini al de, bağlantıyı kopyala","Burada Bağlantıyı değiştir'e yapıştır"]},{"id":"ankara","ad":"Ankara","sistem":"ANKUZEM (Moodle)","url":"https://ankuzem.ankara.edu.tr/oys/calendar/export.php","adimlar":["ankuzem.ankara.edu.tr/oys › Takvim › Takvimi dışa aktar","Takvim URL'sini al de, bağlantıyı kopyala","Burada Bağlantıyı değiştir'e yapıştır"]},{"id":"ytu","ad":"YTÜ","sistem":"Online Kampüs","url":"https://onlinekampus.yildiz.edu.tr/","adimlar":["Online Kampüs › Takvim › iCal / Dışa aktar bağlantısı","Bağlantıyı kopyala, Bağlantıyı değiştir'e yapıştır","Bağlantı yoksa derslerini + Ders ekle ile ekle"]},{"id":"itu","ad":"İTÜ","sistem":"Ninova","url":"","adimlar":["Ninova takvim bağlantısı vermiyor","Derslerini aşağıdaki + Ders ekle ile ekle","Ödevlerini dersin not sayfasına yaz"]},{"id":"diger","ad":"Diğer","sistem":"iCal","url":"","adimlar":["Okulunun ders sitesi › Takvim › Dışa aktar (iCal)","Takvim bağlantısını kopyala","Burada Bağlantıyı değiştir'e yapıştır"]}]/*@*/;
 const MD=()=>S.md||(S.md={url:'',items:[],done:{},n:{},last:0,err:''});
 /* teslim edilenler: takvim bağlantısı teslim bilgisini vermez; isteğe bağlı Moodle anahtarıyla dashboard zaman çizelgesi okunur */
 const mdSent=m=>{const md=MD();if(!md.key||!Array.isArray(md.act)||!m.id||md.act.includes(m.id))return false;if(!((md.seen||{})[m.id]||m.act))return false;return m.due>=(md.actFrom||0)&&m.due<=(md.actTo||Infinity)};
@@ -516,12 +519,14 @@ function mdRow(m,now){
 }
 function settingsHTML(){
   const md=MD();
+  const uni=UNIS.find(u=>u.id===md.uni);
   const cats=[...new Set(md.items.map(m=>m.cat))];
   return `<div class="set"><button class="sm" id="back">← Deftere dön</button>
-  <h3 style="margin-top:12px">Moodle bağlantısı</h3>
-  <p class="st" style="margin:0">Şifreni değil, Moodle’ın verdiği kişisel takvim bağlantısını kullanır. Bağlantı yalnızca senin hesabında saklanır; kimseyle paylaşma.</p>
-  <ol><li>Moodle’da <b>Takvim</b> sayfasını aç, en alttaki <b>Takvimi dışa aktar</b> düğmesine bas.</li><li><b>Etkinlikler:</b> “Derslerle ilgili etkinlikler”, <b>Zaman aralığı:</b> “Son 60 gün ve sonraki 60 gün” seç.</li><li><b>Takvim URL’sini al</b> de, çıkan bağlantıyı kopyala ve aşağı yapıştır.</li></ol>
-  <input type="url" id="mdUrl" placeholder="https://moodle.okulun.edu.tr/calendar/export_execute.php?…" value="${esc(md.url)}">
+  <h3 style="margin-top:12px">Okul takvimi</h3>
+  <p class="st" style="margin:0">Şifreni değil, okulunun verdiği kişisel takvim bağlantısını kullanır. Bağlantı yalnızca senin hesabında saklanır; kimseyle paylaşma.</p>
+  <div class="uni"><select id="mdUni" aria-label="Okulun"><option value="">Okulunu seç…</option>${UNIS.map(u=>`<option value="${esc(u.id)}"${u.id===md.uni?' selected':''}>${esc(u.ad)} · ${esc(u.sistem)}</option>`).join('')}</select>${uni?.url?`<a class="btn" href="${esc(uni.url)}" target="_blank" rel="noopener">Takvimi aç ↗</a>`:''}</div>
+  <ol>${uni?uni.adimlar.map(x=>`<li>${esc(x.replace("Burada Bağlantıyı değiştir'e yapıştır",'Aşağıdaki kutuya yapıştır').replace("Bağlantıyı değiştir'e yapıştır",'aşağıdaki kutuya yapıştır').replace('aşağıdaki + Ders ekle','Derslerim’deki + Ders ekle'))}</li>`).join(''):'<li>Moodle’da <b>Takvim</b> sayfasını aç, en alttaki <b>Takvimi dışa aktar</b> düğmesine bas.</li><li><b>Etkinlikler:</b> “Derslerle ilgili etkinlikler”, <b>Zaman aralığı:</b> “Son 60 gün ve sonraki 60 gün” seç.</li><li><b>Takvim URL’sini al</b> de, çıkan bağlantıyı kopyala ve aşağı yapıştır.</li>'}</ol>
+  <input type="url" id="mdUrl" placeholder="https://…  takvim (iCal) bağlantın" value="${esc(md.url)}">
   <h3 style="margin-top:12px">Teslim ettiklerin kendiliğinden kalksın</h3>
   <p class="st" style="margin:0">Takvim bağlantısı ödevi teslim edip etmediğini söylemez. İstersen Moodle’da adına tıkla › <b>Tercihler</b> › <b>Güvenlik anahtarları</b> sayfasındaki <b>Moodle mobile web service</b> anahtarını buraya yapıştır: teslim ettiğin ödevler dashboard’daki gibi defterden de kalkar. Bu anahtar da şifre gibidir, kimseyle paylaşma.</p>
   <input type="password" id="mdKey" placeholder="Moodle anahtarı (isteğe bağlı)" value="${esc(md.key||'')}" autocomplete="off">
@@ -611,7 +616,7 @@ document.addEventListener('submit',e=>{
   t.items.push({id:uid(),kind,text,due:kind==='task'?(f.due?.value||''):'',done:false,n:[],at:Date.now()});
   save();render();document.querySelector(`[data-qa="${t.id}"]`)?.tx.focus();
 });
-document.addEventListener('change',e=>{if(e.target.id==='mdFile'&&e.target.files[0])e.target.files[0].text().then(applyIcs)});
+document.addEventListener('change',e=>{if(e.target.id==='mdFile'&&e.target.files[0])e.target.files[0].text().then(applyIcs);if(e.target.id==='mdUni'){const md=MD();md.uni=e.target.value;save();render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='ideaQ'){const v=e.target.value.trim();if(v)idea(v)}if(e.key==='Escape'&&isOpen&&!document.querySelector('dialog[open]'))setOpen(false)});
 document.addEventListener('wheel',e=>{const st=e.target.closest?.('.strip');if(st&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){st.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 /* ---------- Moodle (iCal) ---------- */
@@ -628,11 +633,11 @@ function parseIcs(text){
   }
   const dt=v=>{const m=/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/.exec(v||'');if(!m)return null;const[,y,mo,d,h,mi,s,z]=m;if(!h)return new Date(+y,mo-1,+d,23,59).getTime();return z?Date.UTC(+y,mo-1,+d,+h,+mi,+(s||0)):new Date(+y,mo-1,+d,+h,+mi).getTime()};
   return out.map(e=>{const urlM=(e.URL||e.DESCRIPTION||'').match(/https:\/\/[^\s"'<>]+/);
-    const idM=/^\s*(\d+)@/.exec(e.UID||'');return{uid:e.UID||uid(),id:idM?idM[1]:'',title:(e.SUMMARY||'Moodle etkinliği').trim(),cat:(e.CATEGORIES||'Moodle').split(',')[0].trim(),due:dt(e.DTSTART),url:urlM?urlM[0]:''}}).filter(e=>e.due&&!/attendance|yoklama/i.test(e.title)&&!/\s(opens|açılıyor|başlıyor|başlar)$/i.test(e.title)).map(e=>{const re=/\s+(closes|is due|due|kapanıyor|bitiyor|son teslim)$/i;return{...e,act:re.test(e.title),title:e.title.replace(re,'')}});
+    const idM=/^\s*(\d+)@/.exec(e.UID||'');let title=(e.SUMMARY||'Moodle etkinliği').trim(),cat=(e.CATEGORIES||'').split(',')[0].trim();if(!cat){const br=/^(.*?)\s*\[([^\]]+)\]\s*$/.exec(title);if(br){title=br[1];cat=br[2].trim()}}return{uid:e.UID||uid(),id:idM?idM[1]:'',title,cat:cat||'Moodle',due:dt(e.DTSTART),url:urlM?urlM[0]:''}}).filter(e=>e.due&&!/attendance|yoklama/i.test(e.title)&&!/\s(opens|açılıyor|başlıyor|başlar)$/i.test(e.title)).map(e=>{const re=/\s+(closes|is due|due|kapanıyor|bitiyor|son teslim)$/i;return{...e,act:re.test(e.title),title:e.title.replace(re,'')}});
 }
 function applyIcs(text){
   const md=MD();
-  if(!/BEGIN:VCALENDAR/.test(text)){md.err='Bu bir Moodle takvimi gibi görünmüyor; bağlantıyı kontrol et.';render();return}
+  if(!/BEGIN:VCALENDAR/.test(text)){md.err='Bu bir takvim (iCal) bağlantısı gibi görünmüyor; bağlantıyı kontrol et.';render();return}
   const evs=parseIcs(text);let added=0;
   for(const e of evs)if(e.cat!=='Moodle'&&!courseForCat(e.cat)){S.courses.push({id:uid(),name:e.cat,moodle:e.cat,color:COLORS[S.courses.length%COLORS.length],topics:[{id:uid(),name:'Genel',items:[]}]});added++}
   const before=JSON.stringify(md.items);

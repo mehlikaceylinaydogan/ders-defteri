@@ -1,4 +1,4 @@
--- Ders Defteri v2: Moodle iCal + notes, three views (home, course, settings)
+-- Ders Defteri v2: school calendar (iCal) + notes, views: home, course, settings, uni (school picker)
 local events = {}
 local courses = {}
 local started = false
@@ -21,6 +21,8 @@ local order = {}
 THEMES = {'pembe','mavi','yesil','sari','lila'}
 -- Tasarim (pastel / sade) x mod (acik / koyu) x renk: build2.py bu tabloyu tools/tema.py'den doldurur
 -- @PALETTES@
+-- Okul listesi (Ayarlar > Okulun): build2.py bu tabloyu tools/okullar.py'den doldurur
+-- @UNIS@
 
 local function V(name) return SKIN:GetVariable(name) or '' end
 local function set(k, v) SKIN:Bang('!SetVariable', k, v) end
@@ -235,7 +237,9 @@ function Initialize()
     SKIN:Bang('!SetOption', 'MeasureCal', 'URL', url)
     SKIN:Bang('!WriteKeyValue', 'Variables', 'MoodleURL', url, V('@') .. 'Variables.inc')
   end
-  if not url:find('export_execute.php', 1, true) then
+  -- Moodle, Canvas, Blackboard... her iCal bağlantısı olur; ama bir Moodle sayfası (ders, takvim, "dışa aktar"
+  -- sayfasının kendisi) takvim bağlantısı değildir: Moodle'da yalnızca export_execute.php olur
+  if not url:match('^%s*https?://') or (url:find('.php', 1, true) and not url:find('export_execute.php', 1, true)) then
     Fail('notexport')
     return
   end
@@ -367,6 +371,10 @@ function Refresh()
         local n2
         title, n2 = title:gsub(p, '')
         if n2 > 0 then isAct = true end
+      end
+      if cat == '' then
+        local t2, br = title:match('^(.-)%s*%[([^%]]+)%]%s*$')
+        if br then title, cat = t2, br end
       end
       local c = code(cat)
       local id = (field(b, 'UID') or ''):match('^%s*(%d+)@')
@@ -628,7 +636,45 @@ local function drawSettings(now)
   local en = V('Lang') == 'en'
   set('LgTr', (en and '' or '\226\156\147 ') .. 'T\195\188rk\195\167e')
   set('LgEn', (en and '\226\156\147 ' or '') .. 'English')
-  set('PanelH', '760')
+  local u = curUni()
+  set('UniName', u and u.name or V('TxtUniPick'))
+  local steps = (u or UNI_NONE)[V('Lang') == 'en' and 'en' or 'tr']
+  local lines = {}
+  for n, x in ipairs(steps) do lines[n] = n .. '. ' .. x end
+  set('UniHow', table.concat(lines, '\n'))
+  local act = (u and u.url ~= '') and '!ShowMeter' or '!HideMeter'
+  SKIN:Bang(act, 'BtnUniGoBg'); SKIN:Bang(act, 'BtnUniGo')
+  set('PanelH', '680')
+end
+
+-- ---------- okul seçimi ----------
+function curUni()
+  local id = V('Uni')
+  for _, u in ipairs(UNIS) do if u.id == id then return u end end
+  return nil
+end
+
+function drawUni()
+  local id = V('Uni')
+  for i = 1, #UNIS do
+    local u = UNIS[i]
+    set('UN' .. i, (u.id == id and '\226\156\147 ' or '') .. u.name .. '  \194\183  ' .. u.sys)
+  end
+  set('PanelH', tostring(160 + (#UNIS + 1) * 34))
+end
+
+function OpenUni()
+  local u = curUni()
+  if u and u.url ~= '' then SKIN:Bang('["' .. u.url .. '"]') end
+end
+
+function SetUni(i)
+  local u = UNIS[i]
+  if not u then return end
+  SKIN:Bang('!SetVariable', 'Uni', u.id)
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'Uni', u.id, V('@') .. 'Variables.inc')
+  -- sayfa kendiliğinden açılmaz: Ayarlar'da o okulun adım adım tarifi görünür, Takvimi aç isteğe bağlı
+  Show('settings')
 end
 
 function Draw()
@@ -644,21 +690,22 @@ function Draw()
     set('BadgeA', badge > 0 and '255' or '0')
   end
   drawHome(now)
-  if view == 'course' then drawCourse(now) elseif view == 'settings' then drawSettings(now) end
+  if view == 'course' then drawCourse(now) elseif view == 'settings' then drawSettings(now) elseif view == 'uni' then drawUni() end
   SKIN:Bang('!UpdateMeter', '*')
   SKIN:Bang('!Redraw')
 end
 
 function Show(v)
   view = v
-  for _, g in ipairs({'Mini', 'Panel', 'Home', 'Course', 'Settings'}) do SKIN:Bang('!HideMeterGroup', g) end
+  for _, g in ipairs({'Mini', 'Panel', 'Home', 'Course', 'Settings', 'Uni'}) do SKIN:Bang('!HideMeterGroup', g) end
   if v == 'mini' then
     SKIN:Bang('!ShowMeterGroup', 'Mini')
   else
     SKIN:Bang('!ShowMeterGroup', 'Panel')
     if v == 'home' then SKIN:Bang('!ShowMeterGroup', 'Home')
     elseif v == 'course' then SKIN:Bang('!ShowMeterGroup', 'Course')
-    elseif v == 'settings' then SKIN:Bang('!ShowMeterGroup', 'Settings') end
+    elseif v == 'settings' then SKIN:Bang('!ShowMeterGroup', 'Settings')
+    elseif v == 'uni' then SKIN:Bang('!ShowMeterGroup', 'Uni') end
     if V('IconHide') == '1' then SKIN:Bang('!HideMeter', 'MeterBow') end
   end
   Draw()

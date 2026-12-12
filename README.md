@@ -3,7 +3,7 @@
 # 🎀 Ders Defteri
 
 **Moodle ödevlerini, teslim tarihlerini ve ders notlarını masaüstünde bir arada tutan minik pembe defter**
-*Windows, Mac ve Linux için · 🌍 Uygulamada dil seçeneği var: Türkçe ya da İngilizce (Ayarlar › Dil, şimdilik Windows'ta)*
+*Windows, Mac ve Linux için · 🌍 Uygulamada dil seçeneği var: Türkçe ya da İngilizce (Ayarlar › Dil; Windows, Mac ve Linux'ta)*
 
 </div>
 
@@ -48,7 +48,7 @@ Menü çubuğunda 🎀 simgesi çıkar: oradan açıp küçültebilir, "Bilgisay
 
 Gerekli paketleri kendisi kurar (Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, openSUSE). Kaldırmak için: `bash mac-linux/linux/kaldir.sh`
 
-> Mac ve Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var. Renk ve dil seçimi şimdilik yalnızca Windows'ta. Ayrıntılar: [mac-linux/README.md](mac-linux/README.md)
+> Mac ve Linux sürümü defterin Claude sürümünü temel alır: Moodle eşitleme, ders notları ve ödev işaretleme var. Dil seçimi (Türkçe / English) her üç sistemde var; renk seçimi şimdilik yalnızca Windows'ta. Ayrıntılar: [mac-linux/README.md](mac-linux/README.md)
 
 ## 📝 Kullanım
 

@@ -638,10 +638,13 @@ local function drawSettings(now)
   set('LgEn', (en and '\226\156\147 ' or '') .. 'English')
   local u = curUni()
   set('UniName', u and u.name or V('TxtUniPick'))
-  set('UniHow', u and (V('Lang') == 'en' and u.en or u.tr) or V('TxtUniHow'))
+  local steps = (u or UNI_NONE)[V('Lang') == 'en' and 'en' or 'tr']
+  local lines = {}
+  for n, x in ipairs(steps) do lines[n] = n .. '. ' .. x end
+  set('UniHow', table.concat(lines, '\n'))
   local act = (u and u.url ~= '') and '!ShowMeter' or '!HideMeter'
   SKIN:Bang(act, 'BtnUniGoBg'); SKIN:Bang(act, 'BtnUniGo')
-  set('PanelH', '800')
+  set('PanelH', '830')
 end
 
 -- ---------- okul seçimi ----------
@@ -670,9 +673,8 @@ function SetUni(i)
   if not u then return end
   SKIN:Bang('!SetVariable', 'Uni', u.id)
   SKIN:Bang('!WriteKeyValue', 'Variables', 'Uni', u.id, V('@') .. 'Variables.inc')
+  -- sayfa kendiliğinden açılmaz: Ayarlar'da o okulun adım adım tarifi görünür, Takvimi aç isteğe bağlı
   Show('settings')
-  -- takvim bağlantısı henüz yoksa okulun takvim sayfasını hemen aç
-  if V('MoodleURL') == '' then OpenUni() end
 end
 
 function Draw()

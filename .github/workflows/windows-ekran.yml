@@ -29,7 +29,7 @@ jobs:
           function Foto($ad) {
             Start-Sleep 5
             $b = [Windows.Forms.SystemInformation]::VirtualScreen
-            $bmp = New-Object Drawing.Bitmap 440, 840
+            $bmp = New-Object Drawing.Bitmap 440, 870
             $g = [Drawing.Graphics]::FromImage($bmp)
             $g.CopyFromScreen($b.Right - 440, $b.Top, 0, 0, $bmp.Size)
             $bmp.Save("ekran\$ad.png"); $g.Dispose(); $bmp.Dispose()
@@ -42,9 +42,8 @@ jobs:
           & $c "SetStyle('sade')"; Foto '4-sade-koyu-ayarlar'
           & $c "Show('home')"; Foto '5-sade-koyu'
           & $c "SetMode('acik')"; & $c "Show('home')"; Foto '6-sade-acik'
-          # Okul secimi: liste ve secilen okulla Ayarlar (SetUni takvim sayfasini acmasin diye once bir baglanti yaz)
+          # Okul secimi: liste ve secilen okulun adim adim tarifiyle Ayarlar
           & $c "SetStyle('pastel')"; Start-Sleep 4; & $c "Show('uni')"; Foto '7-okul-listesi'
-          & $rm '!SetVariable' 'MoodleURL' 'https://example.edu/cal.ics' 'DersDefteri'
           & $c "SetUni(2)"; Foto '8-okul-ayarlar'
       - name: Ekran goruntulerini depoya koy (docs/windows-test)
         if: always()

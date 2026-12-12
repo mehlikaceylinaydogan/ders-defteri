@@ -22,7 +22,6 @@ EN_VARS = {
  'TxtNoSave': "Couldn't save",
  'TxtNoUrl': "Tap Settings to add your school's calendar link.",
  'TxtUniPick': 'Choose ›',
- 'TxtUniHow': 'Choose your school: the notebook shows where to get your calendar link and opens that page.',
  'TxtLast': 'Last sync:',
  'TxtEvents': 'events',
  'TxtOn': 'On', 'TxtOff': 'Off',

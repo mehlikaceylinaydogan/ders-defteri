@@ -253,6 +253,9 @@ local function siteBase()
 end
 
 local actAcc, actPage, actLast = {}, 0, 0
+local actPhase = nil      -- 'kind' while asking Moodle what some calendar events are
+local kindAsked = {}
+keyErrMsg = ''
 local function actUrl(after)
   local key = V('MoodleKey'):gsub('%s', '')
   local site = siteBase()
@@ -274,6 +277,7 @@ local function writeDiag()
   local n = 0
   if act then for _ in pairs(act) do n = n + 1 end end
   f:write('zaman cizelgesindeki id sayisi: ', n, '\n')
+  if keyErr then f:write('moodle hatasi: ', keyErrMsg, '\n') end
   f:write('id | sonek | daha_once_goruldu | simdi_cizelgede | teslim_sayildi | elle | tarih | ders | baslik\n')
   local now = os.time()
   for _, e in ipairs(events) do
@@ -292,15 +296,65 @@ function ActStart()
     return
   end
   actPage = 0
+  actPhase = nil
   SKIN:Bang('!SetOption', 'MeasureAct', 'URL', u)
   SKIN:Bang('!EnableMeasure', 'MeasureAct')
   SKIN:Bang('!CommandMeasure', 'MeasureAct', 'Update')
 end
 
+-- Some homework has no "is due" / "closes" in its calendar title, so the notebook cannot tell it is
+-- homework. Ask Moodle once what those events are: an activity deadline (assign, quiz, turnitin...)
+-- that is no longer on the dashboard timeline has been handed in, like on the dashboard.
+local function askKinds()
+  local key = V('MoodleKey'):gsub('%s', '')
+  local site = siteBase()
+  if key == '' or not site or not act then return false end
+  local q, k, now = {}, 0, os.time()
+  for _, e in ipairs(events) do
+    if e.id and not e.act and not actSeen[e.id] and not act[e.id] and not kindAsked[e.id]
+      and e.t > now - 86400 and e.t >= actFrom and e.t <= actTo and k < 40 then
+      q[#q + 1] = '&events%5Beventids%5D%5B' .. k .. '%5D=' .. e.id
+      kindAsked[e.id] = true
+      k = k + 1
+    end
+  end
+  if k == 0 then return false end
+  actPhase = 'kind'
+  SKIN:Bang('!SetOption', 'MeasureAct', 'URL', site .. '/webservice/rest/server.php?moodlewsrestformat=json'
+    .. '&wsfunction=core_calendar_get_calendar_events&options%5Buserevents%5D=0&options%5Bsiteevents%5D=0'
+    .. '&options%5Btimestart%5D=' .. (now - 8 * 86400) .. '&options%5Btimeend%5D=' .. (now + 200 * 86400)
+    .. table.concat(q) .. '&wstoken=' .. key)
+  SKIN:Bang('!CommandMeasure', 'MeasureAct', 'Update')
+  return true
+end
+
+local function readKinds(raw)
+  -- split the answer at each event object and read its module and type
+  local starts = {}
+  for pos, id in raw:gmatch('(){"id":(%d+),"name":') do starts[#starts + 1] = {pos, id} end
+  for i, st in ipairs(starts) do
+    local chunk = raw:sub(st[1], (starts[i + 1] and starts[i + 1][1] or #raw + 1) - 1)
+    local mod = chunk:match('"modulename":"([^"]*)"') or ''
+    local typ = chunk:match('"eventtype":"([^"]*)"') or ''
+    if mod ~= '' and (typ == 'due' or typ == 'close' or typ == 'expectcompletionon') then
+      actSeen[st[2]] = os.time()
+    end
+  end
+end
+
 function ActRefresh()
   local raw = SKIN:GetMeasure('MeasureAct'):GetStringValue() or ''
+  if actPhase == 'kind' then
+    actPhase = nil
+    if not raw:find('"exception"', 1, true) then readKinds(raw); saveSeen() end
+    SKIN:Bang('!SetOption', 'MeasureAct', 'URL', actUrl())
+    writeDiag()
+    Draw()
+    return
+  end
   if raw:find('"exception"', 1, true) or raw:find('"errorcode"', 1, true) then
     keyErr = 'bad'; act = nil; actPage = 0
+    keyErrMsg = (raw:match('"errorcode":"([^"]*)"') or '?') .. ' / ' .. (raw:match('"message":"([^"]*)"') or ''):sub(1, 160)
     writeDiag()
     Draw()
     return
@@ -334,6 +388,7 @@ function ActRefresh()
   saveSeen()
   writeDiag()
   Draw()
+  askKinds()
 end
 
 function ActFail()

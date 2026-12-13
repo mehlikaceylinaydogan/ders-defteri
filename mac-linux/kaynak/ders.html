@@ -557,21 +557,30 @@ function syncAct(plat){
   const md=MD();const key=String(md.key||'').replace(/\s/g,'');const site=/^(https?:\/\/.*?)\/calendar\/export_execute\.php/.exec(md.url||'');
   if(!key||!site||!desk?.childProcess)return;
   const from=Math.floor(Date.now()/1000)-7*86400;
-  const u=site[1]+'/webservice/rest/server.php?moodlewsrestformat=json&wsfunction=core_calendar_get_action_events_by_timesort&limitnum=50&timesortfrom='+from+'&wstoken='+encodeURIComponent(key);
-  try{
-    const p=desk.childProcess.spawn(plat==='win32'?'curl.exe':'curl',['-sSL','--max-time','25',u]);
-    let out='';p.stdout.on('data',c=>out+=c);p.on('error',()=>{});
-    p.on('close',code=>{
-      if(code!==0)return;
-      let v=null;try{v=JSON.parse(out)}catch(e){return}
-      if(!v||v.exception||v.errorcode||!Array.isArray(v.events)){md.keyErr='Moodle bu anahtarı kabul etmedi. Güvenlik anahtarları sayfasından yeniden kopyala.';md.act=null;save();render();return}
-      const ids=v.events.map(e=>String(e.id));md.keyErr='';md.act=ids;md.actFrom=(from+3600)*1000;
-      md.actTo=v.events.length>=50?Math.max(...v.events.map(e=>+e.timesort||0))*1000:Infinity;
-      md.seen=md.seen||{};for(const id of ids)if(!md.seen[id])md.seen[id]=Date.now();
-      const old=Date.now()-120*DAY;for(const k of Object.keys(md.seen))if(md.seen[k]<old)delete md.seen[k];
-      save();render();
-    });
-  }catch(e){}
+  const get=after=>new Promise(res=>{
+    const u=site[1]+'/webservice/rest/server.php?moodlewsrestformat=json&wsfunction=core_calendar_get_action_events_by_timesort&limitnum=50&timesortfrom='+from+(after?'&aftereventid='+after:'')+'&wstoken='+encodeURIComponent(key);
+    try{
+      const p=desk.childProcess.spawn(plat==='win32'?'curl.exe':'curl',['-sSL','--max-time','25',u]);
+      let out='';p.stdout.on('data',c=>out+=c);p.on('error',()=>res(null));
+      p.on('close',code=>{if(code!==0)return res(null);try{res(JSON.parse(out))}catch(e){res(null)}});
+    }catch(e){res(null)}
+  });
+  (async()=>{
+    // Moodle gives 50 at a time (attendance sessions fill pages fast): read every page
+    const all=[];let after=0,full=false;
+    for(let page=0;page<9;page++){
+      const v=await get(after);
+      if(!v)return;
+      if(v.exception||v.errorcode||!Array.isArray(v.events)){md.keyErr='Moodle bu anahtarı kabul etmedi. Güvenlik anahtarları sayfasından yeniden kopyala.';md.act=null;save();render();return}
+      all.push(...v.events);full=v.events.length>=50;
+      if(!full||!v.lastid)break;after=v.lastid;
+    }
+    const ids=all.map(e=>String(e.id));md.keyErr='';md.act=ids;md.actFrom=(from+3600)*1000;
+    md.actTo=full?Math.max(...all.map(e=>+e.timesort||0))*1000:Infinity;
+    md.seen=md.seen||{};for(const id of ids)if(!md.seen[id])md.seen[id]=Date.now();
+    const old=Date.now()-120*DAY;for(const k of Object.keys(md.seen))if(md.seen[k]<old)delete md.seen[k];
+    save();render();
+  })();
 }
 /* ---------- ideas ---------- */
 let sample=null,busy=null;

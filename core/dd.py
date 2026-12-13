@@ -423,23 +423,36 @@ def fetch_actions(state: dict) -> None:
     if not key or not site:
         return
     since = int(time.time()) - ACTION_WINDOW_S
-    target = (
-        site + "/webservice/rest/server.php?moodlewsrestformat=json"
-        "&wsfunction=core_calendar_get_action_events_by_timesort"
-        f"&limitnum=50&timesortfrom={since}&wstoken={urllib.parse.quote(key, safe='')}"
-    )
-    try:
-        raw = fetch(target, accept="application/json")
-        payload = json.loads(raw)
-    except (ValueError, urllib.error.URLError, OSError, socket.timeout):
-        return
-    if not isinstance(payload, dict) or payload.get("exception") or payload.get("errorcode"):
-        moodle["keyError"] = ERR_KEY
-        moodle["act"] = None
-        return
-    events = payload.get("events")
-    if not isinstance(events, list):
-        return
+    events: list = []
+    after = ""
+    full = False
+    # Moodle answers 50 at a time and attendance sessions fill pages fast,
+    # so follow lastid until a short page comes back.
+    for _page in range(9):
+        target = (
+            site + "/webservice/rest/server.php?moodlewsrestformat=json"
+            "&wsfunction=core_calendar_get_action_events_by_timesort"
+            f"&limitnum=50&timesortfrom={since}"
+            + (f"&aftereventid={after}" if after else "")
+            + f"&wstoken={urllib.parse.quote(key, safe='')}"
+        )
+        try:
+            raw = fetch(target, accept="application/json")
+            payload = json.loads(raw)
+        except (ValueError, urllib.error.URLError, OSError, socket.timeout):
+            return
+        if not isinstance(payload, dict) or payload.get("exception") or payload.get("errorcode"):
+            moodle["keyError"] = ERR_KEY
+            moodle["act"] = None
+            return
+        page = payload.get("events")
+        if not isinstance(page, list):
+            return
+        events.extend(page)
+        full = len(page) >= 50
+        after = str(payload.get("lastid") or "")
+        if not full or not after.isdigit():
+            break
     ids = [str(event.get("id")) for event in events if str(event.get("id", "")).isdigit()]
     moodle["keyError"] = ""
     moodle["act"] = ids
@@ -447,7 +460,7 @@ def fetch_actions(state: dict) -> None:
     # A full page may have cut the list short, so events due after its last
     # timesort could still be pending: no upper bound then (0 means "none").
     moodle["actTo"] = (max(int(event.get("timesort") or 0) for event in events) * 1000
-                       if len(events) >= 50 and events else 0)
+                       if full and events else 0)
     seen = moodle.get("seen") if isinstance(moodle.get("seen"), dict) else {}
     now = now_ms()
     for event_id in ids:

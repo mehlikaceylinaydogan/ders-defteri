@@ -252,16 +252,47 @@ local function siteBase()
   return V('MoodleURL'):match('^(https?://.-)/calendar/export_execute%.php')
 end
 
-function ActStart()
+local actAcc, actPage, actLast = {}, 0, 0
+local function actUrl(after)
   local key = V('MoodleKey'):gsub('%s', '')
   local site = siteBase()
-  if key == '' or not site then
+  if key == '' or not site then return nil end
+  local from = os.time() - 7 * 86400
+  return site .. '/webservice/rest/server.php?moodlewsrestformat=json'
+    .. '&wsfunction=core_calendar_get_action_events_by_timesort&limitnum=50&timesortfrom=' .. from
+    .. (after and ('&aftereventid=' .. after) or '') .. '&wstoken=' .. key
+end
+
+-- what the notebook saw, for finding out why something did not disappear (no key or link in it)
+local function writeDiag()
+  local f = io.open(V('@') .. 'tani.txt', 'w')
+  if not f then return end
+  local function yn(x) return x and 'E' or '-' end
+  f:write('\239\187\191', os.date('%Y-%m-%d %H:%M'), '  anahtar=', V('MoodleKey') ~= '' and 'var' or 'yok',
+    '  hata=', tostring(keyErr), '  zaman_cizelgesi=', act and 'okundu' or 'okunmadi',
+    '  sayfa_sonu=', actTo == math.huge and 'hepsi' or os.date('%m-%d %H:%M', actTo), '\n')
+  local n = 0
+  if act then for _ in pairs(act) do n = n + 1 end end
+  f:write('zaman cizelgesindeki id sayisi: ', n, '\n')
+  f:write('id | sonek | daha_once_goruldu | simdi_cizelgede | teslim_sayildi | elle | tarih | ders | baslik\n')
+  local now = os.time()
+  for _, e in ipairs(events) do
+    if e.t > now - 3 * 86400 then
+      f:write(tostring(e.id), ' | ', yn(e.act), ' | ', yn(e.id and actSeen[e.id]), ' | ', yn(act and e.id and act[e.id]),
+        ' | ', yn(isSent(e)), ' | ', yn(doneSet[hwKey(e)]), ' | ', os.date('%m-%d %H:%M', e.t), ' | ', e.code, ' | ', e.title, '\n')
+    end
+  end
+  f:close()
+end
+
+function ActStart()
+  local u = actUrl()
+  if not u then
     SKIN:Bang('!DisableMeasure', 'MeasureAct')
     return
   end
-  local from = os.time() - 7 * 86400
-  SKIN:Bang('!SetOption', 'MeasureAct', 'URL', site .. '/webservice/rest/server.php?moodlewsrestformat=json'
-    .. '&wsfunction=core_calendar_get_action_events_by_timesort&limitnum=50&timesortfrom=' .. from .. '&wstoken=' .. key)
+  actPage = 0
+  SKIN:Bang('!SetOption', 'MeasureAct', 'URL', u)
   SKIN:Bang('!EnableMeasure', 'MeasureAct')
   SKIN:Bang('!CommandMeasure', 'MeasureAct', 'Update')
 end
@@ -269,26 +300,39 @@ end
 function ActRefresh()
   local raw = SKIN:GetMeasure('MeasureAct'):GetStringValue() or ''
   if raw:find('"exception"', 1, true) or raw:find('"errorcode"', 1, true) then
-    keyErr = 'bad'; act = nil
+    keyErr = 'bad'; act = nil; actPage = 0
+    writeDiag()
     Draw()
     return
   end
   if not raw:find('"events"', 1, true) then return end
-  local ids, n, last = {}, 0, 0
+  if actPage == 0 then actAcc = {}; actLast = 0 end
+  local n = 0
   -- every "id" in the answer counts as still open (course ids too: an extra id only means
   -- something stays visible, never that open homework disappears)
-  for id in raw:gmatch('"id":(%d+)') do ids[id] = true end
-  for t in raw:gmatch('"timesort":(%d+)') do last = math.max(last, tonumber(t)); n = n + 1 end
-  keyErr = nil
-  act = ids
-  actFrom = os.time() - 7 * 86400 + 3600
-  -- 50 is Moodle's page size: beyond the last one we cannot tell, so leave those alone
-  actTo = n >= 50 and last or math.huge
-  for _, e in ipairs(events) do
-    if e.id and ids[e.id] then actSeen[e.id] = e.t end
+  for id in raw:gmatch('"id":(%d+)') do actAcc[id] = true end
+  for t in raw:gmatch('"timesort":(%d+)') do actLast = math.max(actLast, tonumber(t)); n = n + 1 end
+  -- Moodle gives 50 at a time (attendance sessions fill pages fast): fetch the next page
+  local lastid = raw:match('"lastid":(%d+)')
+  if n >= 50 and lastid and actPage < 8 then
+    actPage = actPage + 1
+    SKIN:Bang('!SetOption', 'MeasureAct', 'URL', actUrl(lastid))
+    SKIN:Bang('!CommandMeasure', 'MeasureAct', 'Update')
+    return
   end
-  for id in pairs(ids) do if not actSeen[id] then actSeen[id] = os.time() end end
+  keyErr = nil
+  act = actAcc
+  actFrom = os.time() - 7 * 86400 + 3600
+  -- after the last page we cannot tell, so leave later ones alone
+  actTo = n >= 50 and actLast or math.huge
+  actPage = 0
+  SKIN:Bang('!SetOption', 'MeasureAct', 'URL', actUrl())
+  for _, e in ipairs(events) do
+    if e.id and act[e.id] then actSeen[e.id] = e.t end
+  end
+  for id in pairs(act) do if not actSeen[id] then actSeen[id] = os.time() end end
   saveSeen()
+  writeDiag()
   Draw()
 end
 
@@ -387,6 +431,7 @@ function Refresh()
   for _, c in ipairs(courses) do have[c] = true end
   for c in pairs(seen) do if not have[c] and not hidden[c] then courses[#courses + 1] = c; have[c] = true end end
   lastSync = os.time()
+  writeDiag()
   tries = 0
   set('Status', V('TxtSync') .. ' ' .. os.date('%H:%M'))
   Draw()

@@ -745,6 +745,17 @@ function syncAct(plat){
     const ids=all.map(e=>String(e.id));md.keyErr='';md.act=ids;md.actFrom=(from+3600)*1000;
     md.actTo=full?Math.max(...all.map(e=>+e.timesort||0))*1000:Infinity;
     md.seen=md.seen||{};for(const id of ids)if(!md.seen[id])md.seen[id]=Date.now();
+    // "is due" eki olmayan başlıklar: Moodle'a bir kez sor, bir etkinliğin son tarihiyse ödev say
+    md.asked=md.asked||{};const now=Date.now();
+    const q=md.items.filter(m=>m.id&&!m.act&&!md.seen[m.id]&&!ids.includes(m.id)&&!md.asked[m.id]&&m.due>now-DAY&&m.due>=md.actFrom&&m.due<=md.actTo).slice(0,40);
+    if(q.length){
+      q.forEach(m=>md.asked[m.id]=now);
+      const s=Math.floor(now/1000);
+      const ku=site[1]+'/webservice/rest/server.php?moodlewsrestformat=json&wsfunction=core_calendar_get_calendar_events&options%5Buserevents%5D=0&options%5Bsiteevents%5D=0&options%5Btimestart%5D='+(s-8*86400)+'&options%5Btimeend%5D='+(s+200*86400)+q.map((m,i)=>'&events%5Beventids%5D%5B'+i+'%5D='+m.id).join('')+'&wstoken='+encodeURIComponent(key);
+      const v=await new Promise(res=>{try{const p=desk.childProcess.spawn(plat==='win32'?'curl.exe':'curl',['-sSL','--max-time','25',ku]);let out='';p.stdout.on('data',c=>out+=c);p.on('error',()=>res(null));p.on('close',c=>{try{res(c===0?JSON.parse(out):null)}catch(e){res(null)}})}catch(e){res(null)}});
+      if(v&&Array.isArray(v.events))for(const e of v.events)if(e.modulename&&['due','close','expectcompletionon'].includes(e.eventtype))md.seen[String(e.id)]=now;
+    }
+    for(const k of Object.keys(md.asked))if(md.asked[k]<now-120*DAY)delete md.asked[k];
     const old=Date.now()-120*DAY;for(const k of Object.keys(md.seen))if(md.seen[k]<old)delete md.seen[k];
     save();render();
   })();

@@ -113,6 +113,7 @@ Nunito ve Cormorant Garamond, SIL Open Font License 1.1 ile dağıtılır.
 ## Sorun çıkarsa / kaldırma
 
 - **Bilgisayarı yeniden başlatınca defter gelmiyorsa:** Rainmeter Windows'la birlikte açılmıyordur. Windows Ayarlar → Uygulamalar → Başlangıç'ta **Rainmeter**'ı **Açık** yap. Hemen geri getirmek için Başlat menüsünden **Rainmeter**'ı aç; defter ve bilgilerin olduğu gibi geri gelir.
+- **Widget bulanık görünüyorsa (ekran ölçeği %125, %150 gibiyse):** Windows Rainmeter'ı resim gibi büyütüyordur. `C:\Program Files\Rainmeter\Rainmeter.exe` dosyasına sağ tıkla → **Özellikler** → **Uyumluluk** → **Yüksek DPI ayarlarını değiştir** → **Yüksek DPI ölçekleme davranışını geçersiz kıl**'ı işaretle ve **Uygulama**'yı seç. Rainmeter'ı kapatıp yeniden aç: widget keskinleşir, biraz da küçülür.
 - **Rainmeter Setup'ta Finish'e basılamıyorsa:** Ctrl + Shift + Esc ile Görev Yöneticisi'ni aç, *Rainmeter Setup*'ı seç ve **Görevi sonlandır**'a bas. Rainmeter kurulmuş olur; Başlat menüsünden Rainmeter'ı aç, sonra .rmskin dosyasına çift tıkla.
 - **Defter kurulum penceresi kapanmıyorsa:** Ctrl + Shift + Esc ile Görev Yöneticisi'ni aç, *Rainmeter Skin Installer*'ı (veya *Rainmeter Setup*'ı) seçip **Görevi sonlandır**'a bas. Defter kurulmuş olur; sağ alttaki Rainmeter damla simgesine sağ tıklayıp **Refresh all** de.
 - **Rainmeter'ı kapatmak:** sağ alttaki saatin yanındaki (gerekirse ^ okunun içindeki) damla simgesine sağ tıkla → **Exit**.

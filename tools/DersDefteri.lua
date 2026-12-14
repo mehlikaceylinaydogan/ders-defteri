@@ -654,7 +654,9 @@ local function drawHome(now)
   set('NoCourse', n == 0 and V('TxtAddFirst') or '')
   n = math.max(n, 1)
   set('FootY', tostring(330 + n * 38 + 12))
-  set('PanelH', tostring(330 + n * 38 + 44))
+  set('PanelH', tostring(330 + n * 38 + 68))
+  for i, t in ipairs(THEMES) do set('Sw' .. i .. 'A', t == V('Theme') and '255' or '0') end
+  set('ModeIco', V('Mode') == 'koyu' and '\226\152\128' or '\226\152\190')
   set('Idea', idea(now))
 end
 
@@ -989,8 +991,14 @@ end
 local function applyTheme(th, st, md)
   local f = io.open(themePath(), 'w')
   if f then f:write(th .. '|' .. st .. '|' .. md .. '\n'); f:close() end
-  SKIN:Bang('!WriteKeyValue', 'Variables', 'StartView', 'settings', V('@') .. 'Variables.inc')
+  -- after the refresh, come back to the page the change was made on
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'StartView', view == 'settings' and 'settings' or 'home', V('@') .. 'Variables.inc')
   if writeTheme(th, st, md) then SKIN:Bang('!Refresh') end
+end
+
+function ToggleMode()
+  local th, st, md = curTheme()
+  applyTheme(th, st, md == 'koyu' and 'acik' or 'koyu')
 end
 
 function SetTheme(i)

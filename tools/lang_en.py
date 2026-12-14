@@ -39,7 +39,7 @@ EN_VARS = {
  'BobTxt': 'On',
 }
 UI = {
- '+ Ders ekle': '+ Add course', 'Ayarlar': 'Settings', 'Bağlantıyı değiştir': 'Change link', 'Bitti': 'Done',
+ '+ Ders ekle': '+ Add course', 'Ayarlar': 'Settings', 'Koyu / açık mod': 'Dark / light mode', 'Bağlantıyı değiştir': 'Change link', 'Bitti': 'Done',
  "Defter Moodle'ı her 15 dakikada bir kendiliğinden yeniler. Yeni bağlantıyı Moodle → Takvim → Takvimi dışa aktar'dan alırsın.":
    'The notebook refreshes Moodle every 15 minutes by itself. Get a new link from Moodle → Calendar → Export calendar.',
  'Defterim': 'Notebook', 'Ders Defteri': 'Ders Defteri', 'Dersi kaldır': 'Remove course', 'Derslerim': 'My courses',

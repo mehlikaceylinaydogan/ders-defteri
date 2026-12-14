@@ -155,6 +155,7 @@ Idea=
 UpInfo=
 Badge=
 BadgeA=0
+ModeIco=☾
 PanelH=600
 FootY=570
 NewNote=
@@ -262,9 +263,19 @@ for n in range(29):
 sec('MeterBg', Meter='Shape', X=0, Y=0, DynamicVariables=1, Group='Panel', Hidden=1, **shp)
 sec('MeterBow', Meter='Image', ImageName='#@#Images\\#HeadImg#.png', X=14, Y='#BowY#', W='#BowW#', H='#BowH#', AntiAlias=1, DynamicVariables=1, Group='Panel', Hidden=1)
 sec('MeterTitle', Meter='String', MeterStyle='StyScript', X='#TitleX#', Y=31, StringAlign='LeftCenter', FontSize='(19*#HScale#)', FontColor='#HeadFg#', Text='Defterim', Group='Panel')
-pill('BtnIdea', 'Panel', 176, 16, 72, 'Fikir ver', '[!CommandMeasure MeasureScript "Show(\'home\')"][!CommandMeasure MeasureScript "NextTip()"]', color='#HeadFg#', stroke='#PillS#')
-pill('BtnSet', 'Panel', 254, 16, 66, 'Ayarlar', '[!CommandMeasure MeasureScript "Show(\'settings\')"]', color='#HeadFg#', stroke='#PillS#')
-pill('BtnClose', 'Panel', 326, 16, 62, 'Küçült', '[!CommandMeasure MeasureScript "Show(\'mini\')"]', color='#HeadFg#', stroke='#PillS#')
+pill('BtnIdea', 'Panel', 200, 16, 78, 'Fikir ver', '[!CommandMeasure MeasureScript "Show(\'home\')"][!CommandMeasure MeasureScript "NextTip()"]', color='#HeadFg#', stroke='#PillS#')
+# yuvarlak simge dugmeleri (yapiskan not gibi): koyu/acik mod, ayarlar, kucult
+def icon(name, x, text, action, tip, size=11):
+    sh = 'Ellipse 14,14,13.5 | Fill Color {f} | Stroke Color #PillS# | StrokeWidth 1'
+    sec(name + 'Bg', Meter='Shape', X=x, Y=16, Shape=sh.format(f='#PillF#'),
+        MouseOverAction=f'[!SetOption {name}Bg Shape "{sh.format(f="#PillH#")}"][!UpdateMeter {name}Bg][!Redraw]',
+        MouseLeaveAction=f'[!SetOption {name}Bg Shape "{sh.format(f="#PillF#")}"][!UpdateMeter {name}Bg][!Redraw]',
+        LeftMouseUpAction=action, ToolTipText=tip, DynamicVariables=1, Group='Panel', Hidden=1)
+    sec(name, Meter='String', MeterStyle='StyTxt', X=x + 14, Y=30, StringAlign='CenterCenter', FontFace='Segoe UI Symbol', FontWeight=400,
+        FontSize=size, FontColor='#HeadFg#', Text=text, ToolTipText=tip, LeftMouseUpAction=action, Group='Panel')
+icon('BtnMode', 288, '#ModeIco#', '[!CommandMeasure MeasureScript "ToggleMode()"]', 'Koyu / açık mod')
+icon('BtnSet', 322, '\u2699', '[!CommandMeasure MeasureScript "Show(\'settings\')"]', 'Ayarlar', size=12)
+icon('BtnClose', 356, '\u2013', '[!CommandMeasure MeasureScript "Show(\'mini\')"]', 'Küçült', size=11)
 
 # ---------- HOME ----------
 sec('MeterIdeaBg', Meter='Shape', X=14, Y=76, Shape='Rectangle 0,0,372,56,#BoxR# | Fill Color #Soft# | StrokeWidth 0', DynamicVariables=1, Group='Home', Hidden=1)
@@ -312,7 +323,12 @@ for i in range(1, 9):
     sec(f'MeterC{i}Code', Meter='String', MeterStyle='StyTxt', X=36, Y=y + 11, FontWeight='#W8#', FontSize=9, FontColor='#Berry#', Text=f'#C{i}C#', Group=g)
     sec(f'MeterC{i}Name', Meter='String', MeterStyle='StyTxt', X=124, Y=y + 10, W=226, H=18, ClipString=1, FontSize=10, Text=f'#C{i}N#', Group=g)
     sec(f'MeterC{i}Ct', Meter='String', MeterStyle='StyTxt', X=380, Y=y + 11, StringAlign='Right', FontSize=9, FontColor='#Mute#', Text=f'#C{i}Ct#', Group=g)
-sec('MeterStatus', Meter='String', MeterStyle='StyTxt', X=18, Y='#FootY#', FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Home')
+for i in range(1, 6):
+    sec(f'MeterHSw{i}', Meter='Shape', X=14 + (i - 1) * 24, Y='(#FootY#-3)', DynamicVariables=1, Group='Home', Hidden=1, ToolTipText=f'#SwN{i}#',
+        Shape=f'Ellipse 10,10,9 | Fill Color 0,0,0,0 | Stroke Color #Ink#,#Sw{i}A# | StrokeWidth 1.5',
+        Shape2=f'Ellipse 10,10,6.5 | Fill Color #SwF{i}# | Stroke Color #SwS{i}# | StrokeWidth 1',
+        LeftMouseUpAction=f'[!CommandMeasure MeasureScript "SetTheme({i})"]')
+sec('MeterStatus', Meter='String', MeterStyle='StyTxt', X=18, Y='(#FootY#+24)', FontSize=8, FontColor='#Mute#', Text='#Status#', Group='Home')
 sec('MeterSync', Meter='String', MeterStyle='StyTxt', X=382, Y='(#FootY#-2)', StringAlign='Right', FontSize=9, FontWeight='#W8#', FontColor='#Berry#',
     Text='Yenile', SolidColor='0,0,0,1',
     LeftMouseUpAction='[!CommandMeasure MeasureScript "SyncNow()"]', Group='Home')

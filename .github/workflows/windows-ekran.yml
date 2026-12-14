@@ -37,9 +37,9 @@ jobs:
           $c = { param($f) & $rm '!CommandMeasure' 'MeasureScript' $f 'DersDefteri' }
           # Ayarlar'daki dugmelerin cagirdigi islevlerle gorunum degistir
           & $c "Show('home')"; Foto '1-pastel-acik'
-          & $c "SetMode('koyu')"; Foto '2-pastel-koyu-ayarlar'
+          & $c "Show('settings')"; & $c "SetMode('koyu')"; Foto '2-pastel-koyu-ayarlar'
           & $c "Show('home')"; Foto '3-pastel-koyu'
-          & $c "SetStyle('sade')"; Foto '4-sade-koyu-ayarlar'
+          & $c "Show('settings')"; & $c "SetStyle('sade')"; Foto '4-sade-koyu-ayarlar'
           & $c "Show('home')"; Foto '5-sade-koyu'
           & $c "SetMode('acik')"; & $c "Show('home')"; Foto '6-sade-acik'
           # Okul secimi: liste ve secilen okulun adim adim tarifiyle Ayarlar

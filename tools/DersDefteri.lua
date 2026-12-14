@@ -901,8 +901,12 @@ function Update()
     local w = tonumber(SKIN:GetVariable('WORKAREAWIDTH')) or 1920
     local y = tonumber(SKIN:GetVariable('WORKAREAY')) or 0
     SKIN:Bang('!ZPos', '-2')
-    SKIN:Bang('!Draggable', '0')
-    SKIN:Bang('!Move', tostring(x + w - 410), tostring(y + 8))
+    -- surukleyerek istedigin yere koyabilirsin; ilk kurulumda bir kez sag ust koseye yerlesir
+    SKIN:Bang('!Draggable', '1')
+    if V('Placed') ~= '1' then
+      SKIN:Bang('!Move', tostring(x + w - 410), tostring(y + 8))
+      SKIN:Bang('!WriteKeyValue', 'Variables', 'Placed', '1', V('@') .. 'Variables.inc')
+    end
     if restoredView then Show(restoredView) else Show('mini') end
   end
   if not lastSync and V('MoodleURL') ~= '' and err ~= 'notexport' and os.time() - loadStart > 40 then

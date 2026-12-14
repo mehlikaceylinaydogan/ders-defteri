@@ -52,6 +52,6 @@ UI = {
  "Şifreni değil, okulunun verdiği kişisel takvim bağlantısını kullanır. Bu bağlantıyı kimseyle paylaşma.":
    "Uses the personal calendar link your school gives you, not your password. Don't share this link with anyone.",
  'Şimdi eşitle': 'Sync now', '‹ Deftere dön': '‹ Back', '‹ Geri': '‹ Back', '♡ Moodle ödevleri': '♡ Moodle homework',
- '♡ Notlarım': '♡ My notes', '✎  Yazmak için dokun…': '✎  Tap to write…', 'Dil': 'Language',
+ '♡ Notlarım': '♡ My notes', '✎  Yazmak için dokun…': '✎  Tap to write…', 'Dil': 'Language', 'Boyut': 'Size',
 }
 TR_FIX = {'Sari': 'Sarı', 'Yesil': 'Yeşil'}

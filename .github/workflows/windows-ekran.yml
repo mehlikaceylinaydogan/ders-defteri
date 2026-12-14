@@ -31,7 +31,15 @@ jobs:
             $b = [Windows.Forms.SystemInformation]::VirtualScreen
             $bmp = New-Object Drawing.Bitmap 440, 870
             $g = [Drawing.Graphics]::FromImage($bmp)
-            $g.CopyFromScreen($b.Right - 440, $b.Top, 0, 0, $bmp.Size)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save("ekran\$ad.png"); $g.Dispose(); $bmp.Dispose()
+          }
+          function FotoB($ad) {
+            Start-Sleep 6
+            $b = [Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object Drawing.Bitmap ([Math]::Min(720, $b.Width)), ([Math]::Min(1080, $b.Height))
+            $g = [Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
             $bmp.Save("ekran\$ad.png"); $g.Dispose(); $bmp.Dispose()
           }
           $c = { param($f) & $rm '!CommandMeasure' 'MeasureScript' $f 'DersDefteri' }
@@ -45,6 +53,10 @@ jobs:
           # Okul secimi: liste ve secilen okulun adim adim tarifiyle Ayarlar
           & $c "SetStyle('pastel')"; Start-Sleep 4; & $c "Show('uni')"; Foto '7-okul-listesi'
           & $c "SetUni(2)"; Foto '8-okul-ayarlar'
+          # Boyut secenegi: %150 ve %125
+          & $c "SetSize('150')"; Start-Sleep 6; & $c "Show('home')"; FotoB '9-boyut-150'
+          & $c "Show('settings')"; FotoB '10-boyut-150-ayarlar'
+          & $c "SetSize('125', 'settings')"; Start-Sleep 4; FotoB '11-boyut-125-ayarlar'
       - name: Ekran goruntulerini depoya koy (docs/windows-test)
         if: always()
         shell: bash

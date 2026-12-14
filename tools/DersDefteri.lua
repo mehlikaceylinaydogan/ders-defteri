@@ -746,7 +746,8 @@ local function drawSettings(now)
   set('UniHow', table.concat(lines, '\n'))
   local act = (u and u.url ~= '') and '!ShowMeter' or '!HideMeter'
   SKIN:Bang(act, 'BtnUniGoBg'); SKIN:Bang(act, 'BtnUniGo')
-  set('PanelH', '680')
+  SizeLabels()
+  set('PanelH', '718')
 end
 
 -- ---------- okul seçimi ----------
@@ -866,7 +867,7 @@ function StartEdit(i)
   local n = notes[idx(i)]
   if not n then return end
   editing = idx(i)
-  SKIN:Bang('!SetOption', 'MeasureEdit', 'Y', tostring(322 + (i - 1) * 28))
+  SKIN:Bang('!SetOption', 'MeasureEdit', 'Y', tostring(math.floor((322 + (i - 1) * 28) * ZZ() + 0.5)))
   SKIN:Bang('!SetOption', 'MeasureEdit', 'DefaultValue', n.text)
   SKIN:Bang('!UpdateMeasure', 'MeasureEdit')
   SKIN:Bang('!CommandMeasure', 'MeasureEdit', 'ExecuteBatch 1')
@@ -897,6 +898,7 @@ end
 function Update()
   if not started then
     started = true
+    if SizeCheck() then return 0 end
     local x = tonumber(SKIN:GetVariable('WORKAREAX')) or 0
     local w = tonumber(SKIN:GetVariable('WORKAREAWIDTH')) or 1920
     local y = tonumber(SKIN:GetVariable('WORKAREAY')) or 0
@@ -904,7 +906,7 @@ function Update()
     -- surukleyerek istedigin yere koyabilirsin; ilk kurulumda bir kez sag ust koseye yerlesir
     SKIN:Bang('!Draggable', '1')
     if V('Placed') ~= '1' then
-      SKIN:Bang('!Move', tostring(x + w - 410), tostring(y + 8))
+      SKIN:Bang('!Move', tostring(math.floor(x + w - 410 * ZZ())), tostring(y + 8))
       SKIN:Bang('!WriteKeyValue', 'Variables', 'Placed', '1', V('@') .. 'Variables.inc')
     end
     if restoredView then Show(restoredView) else Show('mini') end
@@ -1041,3 +1043,38 @@ function SetLang(code)
   if f then f:write(code .. '\n'); f:close() end
   if writeLang(code) then SKIN:Bang('!Refresh') end
 end
+
+-- ---------- boyut (%100 / %125 / %150) ----------
+-- Her boyut ayri bir .ini dosyasi (Ad.ini, Ad-125.ini, Ad-150.ini): her sey o boyutta cizildigi icin bulanmaz.
+local function sizeKey()
+  local s = SKIN:GetVariable('Size') or ''
+  if s ~= '125' and s ~= '150' then s = '100' end
+  return s
+end
+local function sizeFile(s)
+  local base = (SKIN:GetVariable('CURRENTFILE') or ''):gsub('%-1[25]0%.ini$', ''):gsub('%.ini$', '')
+  return base .. (s == '100' and '' or '-' .. s) .. '.ini'
+end
+function SetSize(s, back)
+  if s ~= '100' and s ~= '125' and s ~= '150' then return end
+  SKIN:Bang('!WriteKeyValue', 'Variables', 'Size', s, SKIN:GetVariable('@') .. 'Variables.inc')
+  if s == (SKIN:GetVariable('MySize') or '100') then return end
+  if back then SKIN:Bang('!WriteKeyValue', 'Variables', 'StartView', back, SKIN:GetVariable('@') .. 'Variables.inc') end
+  SKIN:Bang('!ActivateConfig', SKIN:GetVariable('CURRENTCONFIG'), sizeFile(s))
+end
+-- guncellemeden sonra Rainmeter %100 dosyasini acar: kayitli boyuta geri don
+function SizeCheck()
+  if sizeKey() ~= (SKIN:GetVariable('MySize') or '100') then
+    SKIN:Bang('!ActivateConfig', SKIN:GetVariable('CURRENTCONFIG'), sizeFile(sizeKey()))
+    return true
+  end
+  return false
+end
+function SizeLabels()
+  local k = sizeKey()
+  for _, s in ipairs({'100', '125', '150'}) do
+    SKIN:Bang('!SetVariable', 'Sz' .. s, (k == s and '\226\156\147 ' or '') .. '%' .. s)
+  end
+end
+-- Lua'nin dogrudan piksel verdigi yerler icin olcek
+function ZZ() return tonumber(SKIN:GetVariable('Z')) or 1 end

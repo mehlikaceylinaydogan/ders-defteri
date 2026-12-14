@@ -50,7 +50,7 @@ for t, hue in THEME_HUE.items():
 # pastel koyu: ayni resimler; sade: kurdelesiz, duz bir defter simgesi
 from PIL import ImageDraw
 def rgb(x): return tuple(int(v) for v in x.split(','))
-def sade_icon(p, mode):
+def sade_icon(p, mode, size=(52, 62)):
     S = 8
     im = Image.new('RGBA', (52 * S, 62 * S), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
@@ -58,7 +58,7 @@ def sade_icon(p, mode):
     d.rounded_rectangle((13 * S, 4 * S, 47 * S, 58 * S), 10 * S, fill=rgb(p['Card']) + (255,), outline=rgb(p['Pink2']), width=int(2.2 * S))
     for y in (20, 28, 36):
         d.rounded_rectangle((20 * S, y * S, (40 if y != 36 else 33) * S, (y + 3) * S), 1.5 * S, fill=rgb(p['Line'] if mode == 'acik' else p['Mute']) + (255,))
-    return im.resize((52, 62), Image.LANCZOS)
+    return im.resize(size, Image.LANCZOS)
 for st in tema.STYLES:
     for md in tema.MODES:
         for t in THEMES:
@@ -73,12 +73,28 @@ for st in tema.STYLES:
                 rozet('defter', tema.TONE['sade', md][t][0], 28).save(f'{base}/{R}/Images/bas{sfx}.png')
 # keskinlik: Rainmeter buyuk bir resmi ekranda kucultunce bulaniklasir. Her resmi tam ekran boyutuna burada
 # iyi bir filtreyle kucult (52x62 defter, 30x20 kurdele), Rainmeter hic olceklemesin
-for f in os.listdir(f'{base}/{R}/Images'):
-    size = (52, 62) if f.startswith('defter') else (30, 20) if f.startswith('kurdele') else None
-    if size:
-        im = Image.open(f'{base}/{R}/Images/{f}').convert('RGBA')
-        if im.size != size:
-            im.resize(size, Image.LANCZOS).save(f'{base}/{R}/Images/{f}')
+# Boyut secenegi: %125 ve %150 icin resimler kendi klasorlerinde, o boyutta yeniden cizilir (bkz. boyut.py)
+import boyut
+for key, z in boyut.SIZES[::-1]:
+    d = f'{base}/{R}/Images' + ('' if key == '100' else key)
+    os.makedirs(d, exist_ok=True)
+    for f in os.listdir(f'{base}/{R}/Images'):
+        base_size = (52, 62) if f.startswith('defter') else (30, 20) if f.startswith('kurdele') else (28, 28) if f.startswith('bas') else None
+        if not base_size:
+            continue
+        size = (boyut.rpx(base_size[0], z), boyut.rpx(base_size[1], z))
+        name = f[:-4]
+        if f.startswith('defter-sade'):
+            st, md, t = name.split('-')[1:4]
+            im = sade_icon(tema.pal(st, md, t), md, size)
+        elif f.startswith('bas'):
+            st, md, t = name.split('-')[1:4]
+            im = rozet('defter', tema.TONE['sade', md][t][0], size[0])
+        else:
+            im = Image.open(f'{base}/{R}/Images/{f}').convert('RGBA')
+            if im.size != size:
+                im = im.resize(size, Image.LANCZOS)
+        im.save(f'{d}/{f}')
 # UTF-16 like the other files: Rainmeter's !WriteKeyValue keeps Turkish letters only in UTF-16 files
 open(f'{base}/{R}/Tema.inc', 'w', encoding='utf-16', newline='\r\n').write('[Variables]\n' + ''.join(f'{k}={v}\n' for k, v in tema.tema_vars('pastel', 'acik', 'pembe').items()))
 lua = open(f'{src}/DersDefteri.lua', encoding='utf-8').read()
@@ -441,6 +457,9 @@ for i in range(1, 6):
 sec('MeterSLangL', Meter='String', MeterStyle='StyTxt', X=20, Y=642, FontSize=9.5, Text='Dil', Group='Settings')
 pill('BtnLangTr', 'Settings', 150, 636, 90, '#LgTr#', '[!CommandMeasure MeasureScript "SetLang(\'tr\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
 pill('BtnLangEn', 'Settings', 248, 636, 90, '#LgEn#', '[!CommandMeasure MeasureScript "SetLang(\'en\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
+sec('MeterSSizeL', Meter='String', MeterStyle='StyTxt', X=20, Y=680, FontSize=9.5, Text='Boyut', Group='Settings')
+for k, x in (('100', 150), ('125', 226), ('150', 302)):
+    pill(f'BtnSz{k}', 'Settings', x, 674, 70, f'#Sz{k}#', f'[!CommandMeasure MeasureScript "SetSize(\'{k}\', \'settings\')"]', fill='#Soft#,255', hover='#Pink#,255', color='#Berry#')
 
 # ---------- OKUL SEÇİMİ ----------
 sec('MeterUBack', Meter='String', MeterStyle='StyTxt', X=20, Y=72, FontSize=9, FontWeight='#W8#', FontColor='#Berry#', Text='‹ Ayarlara dön',
@@ -471,7 +490,8 @@ for code in ('tr', 'en'):
     for tr, u in ui_keys.items(): body += f'{u}=' + (TR_FIX.get(tr, tr) if code == 'tr' else UI[tr]) + '\n'
     open(f'{base}/{R}/Dil-{code}.inc', 'w', encoding='utf-16').write(body.replace('\n', '\r\n'))
 open(f'{base}/{R}/Dil.inc', 'w', encoding='utf-8').write('[Variables]\r\nLang=tr\r\n')
-open(f'{base}/DersDefteri.ini', 'w', encoding='utf-16').write(ini)
+for sfx, txt in boyut.variants(ini).items():
+    open(f'{base}/DersDefteri{sfx}.ini', 'w', encoding='utf-16').write(txt)
 
 # ---------- package ----------
 rmskin_ini = ('[rmskin]\r\nName=Ders Defteri\r\nAuthor=Ders Defteri\r\nVersion=2.0\r\nMinimumRainmeter=4.5.0\r\n'

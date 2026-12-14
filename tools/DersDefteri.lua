@@ -5,6 +5,7 @@ local started = false
 local restoredView = nil  -- gorunum/dil degisince yenilenen sayfa, acik oldugu gorunumle geri gelir
 local offset = 0
 local view = 'mini'
+local zSet = false
 local cur = 1
 local shift = 0
 local tipIdx = 0
@@ -799,6 +800,13 @@ function Draw()
 end
 
 function Show(v)
+  -- acik defter takvim ve aliskanlik simgelerinin ustunde dursun, kapaninca masaustune donsun
+  if v == 'mini' then
+    if view ~= 'mini' or not zSet then SKIN:Bang('!ZPos', '-2') end
+  elseif view == 'mini' or not zSet then
+    SKIN:Bang('!ZPos', '1')
+  end
+  zSet = true
   view = v
   for _, g in ipairs({'Mini', 'Panel', 'Home', 'Course', 'Settings', 'Uni'}) do SKIN:Bang('!HideMeterGroup', g) end
   if v == 'mini' then

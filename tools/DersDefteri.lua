@@ -1052,7 +1052,7 @@ local function sizeKey()
   return s
 end
 local function sizeFile(s)
-  local base = (SKIN:GetVariable('CURRENTFILE') or ''):gsub('%-1[25]0%.ini$', ''):gsub('%.ini$', '')
+  local base = (SKIN:GetVariable('CURRENTFILE') or ''):gsub('%-1[25][05]%.ini$', ''):gsub('%.ini$', '')
   return base .. (s == '100' and '' or '-' .. s) .. '.ini'
 end
 function SetSize(s, back)

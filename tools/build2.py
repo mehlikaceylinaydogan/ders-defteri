@@ -5,7 +5,8 @@ sys.path.insert(0, HERE)
 import tema, okullar
 from rozet import rozet
 src = HERE
-IMGS = os.environ.get('IMGS', os.path.join(HERE, '..', 'rainmeter', 'DersDefteri', '@Resources', 'Images'))
+# buyuk asil resimler; pakete ekranda gorundukleri boyutta, keskin kucultulmus olarak girer
+IMGS = os.environ.get('IMGS', os.path.join(HERE, 'img'))
 FONTS = os.environ.get('FONTS', '/mnt/project-files/masaustu-ortak/web/fonts')
 out = '/tmp/rm2/out'
 shutil.rmtree(out, ignore_errors=True)
@@ -70,6 +71,14 @@ for st in tema.STYLES:
             else:
                 sade_icon(tema.pal(st, md, t), md).save(f'{base}/{R}/Images/defter{sfx}.png')
                 rozet('defter', tema.TONE['sade', md][t][0], 28).save(f'{base}/{R}/Images/bas{sfx}.png')
+# keskinlik: Rainmeter buyuk bir resmi ekranda kucultunce bulaniklasir. Her resmi tam ekran boyutuna burada
+# iyi bir filtreyle kucult (52x62 defter, 30x20 kurdele), Rainmeter hic olceklemesin
+for f in os.listdir(f'{base}/{R}/Images'):
+    size = (52, 62) if f.startswith('defter') else (30, 20) if f.startswith('kurdele') else None
+    if size:
+        im = Image.open(f'{base}/{R}/Images/{f}').convert('RGBA')
+        if im.size != size:
+            im.resize(size, Image.LANCZOS).save(f'{base}/{R}/Images/{f}')
 # UTF-16 like the other files: Rainmeter's !WriteKeyValue keeps Turkish letters only in UTF-16 files
 open(f'{base}/{R}/Tema.inc', 'w', encoding='utf-16', newline='\r\n').write('[Variables]\n' + ''.join(f'{k}={v}\n' for k, v in tema.tema_vars('pastel', 'acik', 'pembe').items()))
 lua = open(f'{src}/DersDefteri.lua', encoding='utf-8').read()
@@ -243,8 +252,8 @@ sec('StyTxt', FontFace='#FontBody#', FontWeight='#W7#', FontSize=10, FontColor='
 sec('StyScript', FontFace='#FontHead#', FontWeight=600, StringStyle='#HeadStyle#', FontSize=14, FontColor='#Berry#', AntiAlias=1, DynamicVariables=1, Hidden=1)
 
 # ---------- mini notebook ----------
-sec('MeterMini', Meter='Image', ImageName='#@#Images\\defter#ImgSfx#.png', X=340, Y='(7+3*#Bob#*Sin([MeasureBob]*PI/20))', W=52, H=62,
-    ImageRotate='(4*#Bob#*Sin([MeasureBob]*PI/20))', AntiAlias=1, DynamicVariables=1, Group='Mini', ToolTipText='Ders Defteri',
+sec('MeterMini', Meter='Image', ImageName='#@#Images\\defter#ImgSfx#.png', X=340, Y='(7+Round(3*#Bob#*Sin([MeasureBob]*PI/20)))', W=52, H=62,
+    AntiAlias=1, DynamicVariables=1, Group='Mini', ToolTipText='Ders Defteri',
     LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]')
 sec('MeterBadgeBg', Meter='Shape', X=380, Y=0, Shape='Ellipse 10,10,9 | Fill Color #Red#,#BadgeA# | Stroke Color #Card#,#BadgeA# | StrokeWidth 2',
     DynamicVariables=1, Group='Mini')

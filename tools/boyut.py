@@ -150,6 +150,31 @@ def scale_ini(text, z, img_from='Images', img_to=None, extra_vars=None):
     return '\n'.join(out)
 
 
+AUTO = """[MeasureSzDpi]
+Measure=Registry
+RegHKey=HKEY_CURRENT_USER
+RegKey=Control Panel\\Desktop\\WindowMetrics
+RegValue=AppliedDPI
+UpdateDivider=-1
+
+[MeasureSzAware]
+Measure=Registry
+RegHKey=HKEY_CURRENT_USER
+RegKey=Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers
+RegValue=#PROGRAMPATH#Rainmeter.exe
+UpdateDivider=-1
+
+"""
+
+
+def add_auto_measures(txt):
+    """ilk kurulumda Windows ekran olcegini okumak icin iki olcu: [Variables]'tan hemen sonra, Lua'dan once guncellenir"""
+    m = re.search(r'^\[Variables\]\s*$', txt, flags=re.M)
+    n = re.search(r'^\[', txt[m.end():], flags=re.M)
+    i = m.end() + n.start()
+    return txt[:i] + AUTO + txt[i:]
+
+
 def variants(ini, img_dir='Images', crlf=True):
     """{'': ini_100, '-125': ..., '-150': ...}; every file knows its own size (MySize) and scale (Z)"""
     nl = '\r\n' if crlf else '\n'
@@ -162,5 +187,6 @@ def variants(ini, img_dir='Images', crlf=True):
         else:
             txt = scale_ini(t, z, img_dir, img_dir + key, {'Z': fmt(z), 'MySize': key, 'Sz100': '%100', 'Sz125': '%125', 'Sz150': '%150'})
         assert 'MySize=' in txt
+        txt = add_auto_measures(txt)
         out['' if key == '100' else '-' + key] = txt.replace('\n', nl)
     return out

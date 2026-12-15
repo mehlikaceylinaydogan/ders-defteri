@@ -1071,7 +1071,25 @@ function SetSize(s, back)
   SKIN:Bang('!ActivateConfig', SKIN:GetVariable('CURRENTCONFIG'), sizeFile(s))
 end
 -- guncellemeden sonra Rainmeter %100 dosyasini acar: kayitli boyuta geri don
+-- ilk kurulumda boyutu Windows ekran olcegine gore sec (sonra Ayarlar > Boyut'tan degisir)
+local function autoSize()
+  local d = SKIN:GetMeasure('MeasureSzDpi')
+  local a = SKIN:GetMeasure('MeasureSzAware')
+  if not d or not a then return '100' end
+  SKIN:Bang('!UpdateMeasure', 'MeasureSzDpi')
+  SKIN:Bang('!UpdateMeasure', 'MeasureSzAware')
+  -- Rainmeter keskin modda degilse Windows zaten buyutuyor: %100 kalsin
+  if not (a:GetStringValue() or ''):upper():find('HIGHDPIAWARE', 1, true) then return '100' end
+  local dpi = tonumber(d:GetStringValue()) or d:GetValue() or 96
+  if dpi >= 138 then return '150' elseif dpi >= 114 then return '125' end
+  return '100'
+end
 function SizeCheck()
+  if (SKIN:GetVariable('Size') or '') == '' then
+    local s = autoSize()
+    SKIN:Bang('!SetVariable', 'Size', s)
+    SKIN:Bang('!WriteKeyValue', 'Variables', 'Size', s, SKIN:GetVariable('@') .. 'Variables.inc')
+  end
   if sizeKey() ~= (SKIN:GetVariable('MySize') or '100') then
     SKIN:Bang('!ActivateConfig', SKIN:GetVariable('CURRENTCONFIG'), sizeFile(sizeKey()))
     return true

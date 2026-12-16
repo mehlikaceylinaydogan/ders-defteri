@@ -272,9 +272,9 @@ sec('MeterMini', Meter='Image', ImageName='#@#Images\\defter#ImgSfx#.png', X=340
     AntiAlias=1, DynamicVariables=1, Group='Mini', ToolTipText='Ders Defteri',
     LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]')
 sec('MeterBadgeBg', Meter='Shape', X=380, Y=0, Shape='Ellipse 10,10,9 | Fill Color #Red#,#BadgeA# | Stroke Color #Card#,#BadgeA# | StrokeWidth 2',
-    DynamicVariables=1, Group='Mini')
+    DynamicVariables=1, Group='Mini', ToolTipText='Ders Defteri', LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]')
 sec('MeterBadge', Meter='String', MeterStyle='StyTxt', X=390, Y=2, StringAlign='Center', FontWeight='#W9#', FontSize=8, FontColor='255,255,255',
-    Text='#Badge#', Group='Mini', Hidden=0)
+    Text='#Badge#', Group='Mini', Hidden=0, ToolTipText='Ders Defteri', LeftMouseUpAction='[!CommandMeasure MeasureScript "Show(\'home\')"]')
 
 # ---------- panel frame + header ----------
 scallops = ' '.join([])

@@ -174,12 +174,20 @@ def add_auto_measures(txt):
     i = m.end() + n.start()
     txt = txt[:i] + AUTO + txt[i:]
     # yazi kutularinin (InputText) ad ve yazi boyu: keskin modda Windows bunlari bir kez daha buyutuyor, Lua geri kucultur
+    # InputText yazi boyunu yalnizca tam sayi olarak okuyor: 12.5 gibi bir deger kutuyu bos birakiyordu
     fonts = []
-    for sm in re.finditer(r'^\[([^\]\n]+)\]\n((?:(?!\[).*\n?)*)', txt, flags=re.M):
+
+    def fix(sm):
         body = sm.group(2)
-        if re.search(r'^Plugin=InputText\s*$', body, flags=re.M):
-            fm = re.search(r'^FontSize=([0-9.]+)\s*$', body, flags=re.M)
-            fonts.append(f'{sm.group(1)}:{fm.group(1) if fm else "10"}')
+        if not re.search(r'^Plugin=InputText\s*$', body, flags=re.M):
+            return sm.group(0)
+        fm = re.search(r'^FontSize=([0-9.]+)\s*$', body, flags=re.M)
+        fs = int(float(fm.group(1)) + 0.5) if fm else 10
+        fonts.append(f'{sm.group(1)}:{fs}')
+        if fm:
+            body = body[:fm.start(1)] + str(fs) + body[fm.end(1):]
+        return f'[{sm.group(1)}]\n' + body
+    txt = re.sub(r'^\[([^\]\n]+)\]\n((?:(?!\[).*\n?)*)', fix, txt, flags=re.M)
     if fonts:
         txt = re.sub(r'^\[Variables\]\s*$', '[Variables]\nInFonts=' + '|'.join(fonts), txt, count=1, flags=re.M)
     return txt

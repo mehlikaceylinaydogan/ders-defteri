@@ -248,7 +248,7 @@ sec('MeasureAct', Measure='WebParser', URL='', RegExp='(?s)^(.*)$', StringIndex=
 sec('MeasureScript', Measure='Script', ScriptFile='#@#DersDefteri.lua', UpdateDivider=100)
 sec('MeasureBob', Measure='Calc', Formula='(MeasureBob+1)%40')
 sec('MeasureInput', Measure='Plugin', Plugin='InputText', X=66, Y=552, W=316, H=24, FontFace='#FontBody#', FontSize=10,
-    FontColor='#Ink#', SolidColor='#Card#', FocusDismiss=1, DynamicVariables=1, DefaultValue='',
+    FontColor='#Ink#', SolidColor='#Soft#', FocusDismiss=1, DynamicVariables=1, DefaultValue='',
     **{f'Command{n}': '[!SetVariable NewNote "$UserInput$"][!CommandMeasure MeasureScript "AddNote()"]' for n in range(1, 31)})
 sec('MeasureEdit', Measure='Plugin', Plugin='InputText', X=66, Y=322, W=300, H=24, FontFace='#FontBody#', FontSize=10,
     FontColor='#Ink#', SolidColor='#Card#', FocusDismiss=1, DynamicVariables=1, DefaultValue='',

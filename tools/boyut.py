@@ -172,7 +172,17 @@ def add_auto_measures(txt):
     m = re.search(r'^\[Variables\]\s*$', txt, flags=re.M)
     n = re.search(r'^\[', txt[m.end():], flags=re.M)
     i = m.end() + n.start()
-    return txt[:i] + AUTO + txt[i:]
+    txt = txt[:i] + AUTO + txt[i:]
+    # yazi kutularinin (InputText) ad ve yazi boyu: keskin modda Windows bunlari bir kez daha buyutuyor, Lua geri kucultur
+    fonts = []
+    for sm in re.finditer(r'^\[([^\]\n]+)\]\n((?:(?!\[).*\n?)*)', txt, flags=re.M):
+        body = sm.group(2)
+        if re.search(r'^Plugin=InputText\s*$', body, flags=re.M):
+            fm = re.search(r'^FontSize=([0-9.]+)\s*$', body, flags=re.M)
+            fonts.append(f'{sm.group(1)}:{fm.group(1) if fm else "10"}')
+    if fonts:
+        txt = re.sub(r'^\[Variables\]\s*$', '[Variables]\nInFonts=' + '|'.join(fonts), txt, count=1, flags=re.M)
+    return txt
 
 
 def variants(ini, img_dir='Images', crlf=True):

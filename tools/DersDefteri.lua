@@ -1094,7 +1094,25 @@ function SizeCheck()
     SKIN:Bang('!ActivateConfig', SKIN:GetVariable('CURRENTCONFIG'), sizeFile(sizeKey()))
     return true
   end
+  FixInputs()
   return false
+end
+-- keskin modda (yuksek DPI) Windows yazi kutusunun harflerini bir kez daha buyutuyor: kutuya sigmayip yazi gorunmuyordu
+function FixInputs()
+  local list = SKIN:GetVariable('InFonts') or ''
+  if list == '' then return end
+  local a = SKIN:GetMeasure('MeasureSzAware')
+  local d = SKIN:GetMeasure('MeasureSzDpi')
+  if not a or not d then return end
+  SKIN:Bang('!UpdateMeasure', 'MeasureSzDpi')
+  SKIN:Bang('!UpdateMeasure', 'MeasureSzAware')
+  if not (a:GetStringValue() or ''):upper():find('HIGHDPIAWARE', 1, true) then return end
+  local f = (tonumber(d:GetStringValue()) or d:GetValue() or 96) / 96
+  if f <= 1.01 then return end
+  for name, fs in list:gmatch('([^:|]+):([0-9.]+)') do
+    SKIN:Bang('!SetOption', name, 'FontSize', string.format('%.1f', tonumber(fs) / f))
+    SKIN:Bang('!UpdateMeasure', name)
+  end
 end
 function SizeLabels()
   local k = sizeKey()

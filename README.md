@@ -11,7 +11,7 @@
 | 🪟 Windows | 🍎 Mac | 🐧 Linux |
 |:-:|:-:|:-:|
 | <img src="docs/onizleme.png" width="250" alt="Windows"> | <img src="mac-linux/onizleme-mac.png" width="250" alt="Mac"> | <img src="mac-linux/onizleme-linux.png" width="250" alt="Linux"> |
-| **[⬇️ DersDefteri.rmskin](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest/download/DersDefteri.rmskin)** | **[Kurulum ↓](#-mace-kurulum)** | **[Kurulum ↓](#-linuxa-kurulum)** |
+| **[⬇️ DersDefteri.rmskin](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest)** | **[Kurulum ↓](#-mace-kurulum)** | **[Kurulum ↓](#-linuxa-kurulum)** |
 
 ## 🎨 Görünüm: Pastel ya da Sade, Açık ya da Koyu
 
@@ -35,7 +35,7 @@
 
 Ek bir widget programı gerekmez; Ders Defteri kendi küçük uygulamasıyla masaüstünde durur, Windows'taki gibi görünür ve ekranda aynı oranda yer kaplar.
 
-1. **[⬇️ DersDefteri-Mac-Linux.zip](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest/download/DersDefteri-Mac-Linux.zip)** dosyasını indir ve çift tıkla. Açılan klasörde **mac-linux** klasörü var.
+1. **[⬇️ DersDefteri-Mac-Linux.zip](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest)** dosyasını indir ve çift tıkla. Açılan klasörde **mac-linux** klasörü var.
 2. **Terminal**'i aç (Spotlight'ta ⌘ Boşluk, "Terminal" yaz).
 3. `bash ` yaz (sonunda bir boşluk), Finder'dan **mac-linux/mac/kur.sh** dosyasını Terminal penceresine sürükle bırak, **Enter**'a bas.
 4. İlk seferde Mac "geliştirici araçları" kurmak isteyebilir: **Yükle**'ye bas, bitince 3. adımı tekrarla.
@@ -44,7 +44,7 @@ Menü çubuğunda 🎀 simgesi çıkar: oradan açıp küçültebilir, "Bilgisay
 
 ## 🐧 Linux'a kurulum
 
-1. **[⬇️ DersDefteri-Mac-Linux.zip](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest/download/DersDefteri-Mac-Linux.zip)** dosyasını indir ve aç (ya da depoyu `git clone` ile al).
+1. **[⬇️ DersDefteri-Mac-Linux.zip](https://github.com/mehlikaceylinaydogan/ders-defteri/releases/latest)** dosyasını indir ve aç (ya da depoyu `git clone` ile al).
 2. Klasörde terminal aç: `bash mac-linux/linux/kur.sh`
 
 Gerekli paketleri kendisi kurar (Ubuntu, Debian, Mint, Pop!_OS, Fedora, Arch, openSUSE). Kaldırmak için: `bash mac-linux/linux/kaldir.sh`
